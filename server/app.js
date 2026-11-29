@@ -412,6 +412,29 @@ function createApp({
     }
   });
 
+  // What the signed-in user has sold: one row per sale. The buyer is never named and the code
+  // is not returned, only what the seller listed and when it sold.
+  app.get("/sales", authenticate, async (req, res) => {
+    try {
+      const result = await pool.query(
+        `SELECT id, coupon_id, coupon_name, coupon_value, created_at FROM purchases
+         WHERE seller_id = $1 ORDER BY created_at DESC, id ASC`,
+        [req.user.id]
+      );
+      res.json(
+        result.rows.map((row) => ({
+          id: row.id,
+          couponId: row.coupon_id,
+          couponName: row.coupon_name,
+          couponValue: row.coupon_value,
+          soldAt: row.created_at,
+        }))
+      );
+    } catch (err) {
+      return serverError(req, res, err, "list sales failed");
+    }
+  });
+
   registerExchangeRoutes(app, { authenticate, fail, serverError });
   registerRecoveryRoutes(app, { mailer, authRateLimit, fail, serverError });
 

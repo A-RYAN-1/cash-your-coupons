@@ -118,6 +118,7 @@ test("every data route needs a valid token", async () => {
     ["get", "/coupons/mine"],
     ["post", "/coupons"],
     ["get", "/purchases"],
+    ["get", "/sales"],
   ]) {
     await request(app)[method](path).expect(401);
     await request(app)[method](path).set(auth("garbage")).expect(401);
@@ -248,6 +249,15 @@ test("buy: records the purchase, hides the listing, and cannot be repeated", asy
   assert.ok(purchases.body.some((p) => p.couponId === id));
   const others = await request(app).get("/purchases").set(auth(other)).expect(200);
   assert.ok(!others.body.some((p) => p.couponId === id));
+
+  const sales = await request(app).get("/sales").set(auth(seller)).expect(200);
+  const sale = sales.body.find((x) => x.couponId === id);
+  assert.equal(sale.couponName, `buy-${suffix}`);
+  assert.equal(sale.couponValue, 410);
+  assert.ok(sale.soldAt);
+  assert.deepEqual(Object.keys(sale).sort(), ["couponId", "couponName", "couponValue", "id", "soldAt"]);
+  const buyerSales = await request(app).get("/sales").set(auth(buyer)).expect(200);
+  assert.ok(!buyerSales.body.some((x) => x.couponId === id));
 
   const listed = await request(app).get("/coupons/mine").set(auth(seller));
   assert.ok(!listed.body.some((c) => c.id === id));
