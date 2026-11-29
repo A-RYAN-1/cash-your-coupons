@@ -5,10 +5,11 @@ import { showError, showSuccess } from "../notify";
 import {
   Button,
   Card,
-  Dialog,
   ErrorState,
   Field,
+  ListGroup,
   Page,
+  Sheet,
   Skeleton,
   Screen,
 } from "../ui";
@@ -27,7 +28,15 @@ const pickDetails = (profile) =>
   Object.fromEntries(DETAILS.map(([key]) => [key, profile[key] ?? ""]));
 
 // Account: the signed-in email, the personal details and sign out. Deals live on Orders.
-const ProfileScreen = () => {
+const initialsOf = (name, email) =>
+  (name.trim() || email)
+    .split(/[\s@.]+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0].toUpperCase())
+    .join("");
+
+const ProfileScreen = ({ navigation }) => {
   const t = useTheme();
   const [email, setEmail] = useState("");
   const [details, setDetails] = useState(null);
@@ -100,7 +109,7 @@ const ProfileScreen = () => {
   }
 
   return (
-    <Screen title="Account" subtitle={email}>
+    <Screen title="Account">
       <Page
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={refresh} />
@@ -113,41 +122,63 @@ const ProfileScreen = () => {
             onRetry={load}
           />
         ) : null}
-        <Card>
-          <View style={styles.cardHead}>
-            <Text style={[type.heading, { color: t.text }]}>Your details</Text>
-            <Button
-              small
-              variant="secondary"
-              label="Edit"
-              onPress={() => setEditing(details)}
-            />
+        <View style={styles.hero}>
+          <View style={[styles.avatar, { backgroundColor: t.accentSoft }]}>
+            <Text style={[type.title, { color: t.accent }]}>
+              {initialsOf(details.name, email)}
+            </Text>
           </View>
-          {DETAILS.map(([key, label]) => (
-            <View key={key} style={[styles.row, { borderTopColor: t.border }]}>
-              <Text style={[type.caption, { color: t.muted }]}>{label}</Text>
-              <Text
-                style={[
-                  type.body,
-                  styles.rowValue,
-                  { color: details[key] ? t.text : t.muted },
-                ]}
-              >
-                {details[key] || "Not set"}
-              </Text>
-            </View>
-          ))}
-        </Card>
+          <View style={styles.heroText}>
+            <Text style={[type.heading, { color: t.text }]}>
+              {details.name || "Add your name"}
+            </Text>
+            <Text style={[type.caption, { color: t.muted }]}>{email}</Text>
+          </View>
+        </View>
 
-        <Button label="Sign out" variant="secondary" onPress={logout} />
+        <ListGroup
+          title="YOUR DETAILS"
+          rows={DETAILS.map(([key, label]) => ({
+            label,
+            value: details[key] || "Not set",
+            onPress: () => setEditing(details),
+          }))}
+        />
+
+        <ListGroup
+          title="SHORTCUTS"
+          rows={[
+            {
+              icon: "receipt-outline",
+              label: "Your orders",
+              onPress: () => navigation.navigate("Orders"),
+            },
+            {
+              icon: "pricetag-outline",
+              label: "Sell a coupon",
+              onPress: () => navigation.navigate("Sell"),
+            },
+          ]}
+        />
+
+        <ListGroup
+          rows={[
+            {
+              icon: "log-out-outline",
+              label: "Sign out",
+              danger: true,
+              onPress: logout,
+            },
+          ]}
+        />
       </Page>
 
-      <Dialog
+      <Sheet
         visible={editing !== null}
         title="Edit details"
         onClose={() => setEditing(null)}
-        actions={
-          <>
+        footer={
+          <View style={styles.footer}>
             <Button
               label="Cancel"
               variant="secondary"
@@ -155,7 +186,7 @@ const ProfileScreen = () => {
               disabled={saving}
             />
             <Button label="Save" onPress={save} loading={saving} />
-          </>
+          </View>
         }
       >
         <View style={styles.form}>
@@ -180,7 +211,7 @@ const ProfileScreen = () => {
               />
             ))}
         </View>
-      </Dialog>
+      </Sheet>
     </Screen>
   );
 };
@@ -201,6 +232,16 @@ const styles = StyleSheet.create({
   },
   rowValue: { flexShrink: 1, textAlign: "right" },
   form: { gap: space.sm + 4 },
+  footer: { flexDirection: "row", gap: space.sm, justifyContent: "flex-end" },
+  hero: { flexDirection: "row", alignItems: "center", gap: space.md },
+  heroText: { flex: 1, gap: space.xxs },
+  avatar: {
+    width: 56,
+    height: 56,
+    borderRadius: radius.pill,
+    alignItems: "center",
+    justifyContent: "center",
+  },
 });
 
 export default ProfileScreen;
