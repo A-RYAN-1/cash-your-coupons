@@ -6,20 +6,19 @@ import {
   Button,
   ChipRow,
   CouponCard,
-  Dialog,
   EmptyState,
   ErrorState,
   Field,
   ListSkeleton,
   Page,
   Screen,
-  rupees,
+  SwapSheet,
 } from "../ui";
 import { CATEGORIES } from "./SellCouponsScreen";
 import { space, type, useTheme } from "../theme";
 
 // A listing matches when it has the category or the price you are looking for. From a match you
-// offer one of your own listed coupons in exchange; the owner answers under Profile, Offers.
+// offer one of your own listed coupons in exchange; the owner answers under Orders, Offers.
 const ExchangeCouponsScreen = () => {
   const t = useTheme();
   const [category, setCategory] = useState("");
@@ -68,7 +67,7 @@ const ExchangeCouponsScreen = () => {
     try {
       await offerExchange(own.id, target.id);
       showSuccess(
-        `Offered ${own.name} for ${target.name}. The answer appears under Profile, Offers.`,
+        `Offered ${own.name} for ${target.name}. The answer appears under Orders, Offers.`,
       );
       setTarget(null);
     } catch (error) {
@@ -128,7 +127,13 @@ const ExchangeCouponsScreen = () => {
             text="Check your connection and try again."
             onRetry={search}
           />
-        ) : matches === null ? null : matches.length === 0 ? (
+        ) : matches === null ? (
+          <EmptyState
+            icon="swap-horizontal-outline"
+            title="Find something to swap"
+            text="Pick a category or a price above, then search. Offer one of your own coupons for a match."
+          />
+        ) : matches.length === 0 ? (
           <EmptyState
             title="No matches"
             text="Nobody is selling a coupon in that category or at that price right now."
@@ -155,43 +160,13 @@ const ExchangeCouponsScreen = () => {
         )}
       </Page>
 
-      <Dialog
-        visible={target !== null}
-        title="Offer a swap"
-        message={
-          target
-            ? `Pick one of your coupons to offer for ${target.name} (${rupees(target.value)}).`
-            : undefined
-        }
+      <SwapSheet
+        target={target}
+        mine={mine}
+        busy={offering}
+        onPick={sendOffer}
         onClose={closeOffer}
-        actions={
-          <Button
-            label="Cancel"
-            variant="secondary"
-            onPress={closeOffer}
-            disabled={offering}
-          />
-        }
-      >
-        {mine === null ? null : mine.length === 0 ? (
-          <EmptyState
-            title="Nothing to offer"
-            text="List a coupon on the Sell tab first, then come back to offer it."
-          />
-        ) : (
-          <View style={styles.group}>
-            {mine.map((own) => (
-              <Button
-                key={own.id}
-                variant="secondary"
-                label={`${own.name}  ${rupees(own.value)}`}
-                onPress={() => sendOffer(own)}
-                disabled={offering}
-              />
-            ))}
-          </View>
-        )}
-      </Dialog>
+      />
     </Screen>
   );
 };

@@ -90,6 +90,7 @@ export function Sheet({ visible, title, onClose, children, footer }) {
   });
   return (
     <Modal
+      accessibilityLabel={title}
       visible={visible}
       transparent
       animationType="none"

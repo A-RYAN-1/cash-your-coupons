@@ -3,6 +3,7 @@ export { Icon } from "./Icon";
 export { Tile } from "./Tile";
 export { OrderCard } from "./OrderCard";
 export { Sheet } from "./Sheet";
+export { SwapSheet } from "./SwapSheet";
 export { Stepper } from "./Stepper";
 export { Skeleton, CouponCardSkeleton, ListSkeleton } from "./Skeleton";
 export { useReduceMotion } from "./motion";
