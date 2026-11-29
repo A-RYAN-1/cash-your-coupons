@@ -293,9 +293,11 @@ const pillStyles = (t) => ({
     borderRadius: radius.pill,
     backgroundColor: t.surfaceAlt,
   },
+  good: { backgroundColor: t.accentSoft },
   warn: { backgroundColor: t.warningSoft },
   bad: { backgroundColor: t.dangerSoft },
   label: { ...type.micro, color: t.muted },
+  goodLabel: { color: t.accent },
   warnLabel: { color: t.warning },
   badLabel: { color: t.danger },
 });
@@ -508,7 +510,7 @@ const segmentStyles = (t) => ({
 export function Segmented({ options, value, onChange }) {
   const s = useStyles(segmentStyles);
   return (
-    <View style={s.wrap}>
+    <View accessibilityRole="tablist" style={s.wrap}>
       {options.map((option) => {
         const selected = option.value === value;
         return (

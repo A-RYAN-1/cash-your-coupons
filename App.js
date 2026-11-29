@@ -13,6 +13,7 @@ import { restoreSession, onSessionChange } from "./api";
 import BuyCouponsScreen from "./screens/BuyCouponsScreen";
 import SellCouponsScreen from "./screens/SellCouponsScreen";
 import ExchangeCouponsScreen from "./screens/ExchangeCouponsScreen";
+import OrdersScreen from "./screens/OrdersScreen";
 import ProfileScreen from "./screens/ProfileScreen";
 import LoginScreen from "./screens/LoginScreen";
 import CouponDetailScreen from "./screens/CouponDetailScreen";
@@ -35,6 +36,7 @@ const icons = {
   Buy: ["cart", "cart-outline"],
   Sell: ["pricetag", "pricetag-outline"],
   Exchange: ["swap-horizontal", "swap-horizontal-outline"],
+  Orders: ["receipt", "receipt-outline"],
   Profile: ["person", "person-outline"],
 };
 
@@ -66,7 +68,12 @@ const MainTabs = () => {
       <Tab.Screen name="Buy" component={BuyCouponsScreen} />
       <Tab.Screen name="Sell" component={SellCouponsScreen} />
       <Tab.Screen name="Exchange" component={ExchangeCouponsScreen} />
-      <Tab.Screen name="Profile" component={ProfileScreen} />
+      <Tab.Screen name="Orders" component={OrdersScreen} />
+      <Tab.Screen
+        name="Profile"
+        component={ProfileScreen}
+        options={{ title: "Account" }}
+      />
     </Tab.Navigator>
   );
 };

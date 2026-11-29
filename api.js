@@ -94,6 +94,7 @@ export const suggestCategory = (name, details) =>
 export const withdrawCoupon = (id) => request(`/coupons/${id}`, { method: "DELETE" });
 export const buyCoupon = (id) => request(`/coupons/${id}/buy`, { method: "POST" });
 export const listPurchases = () => request("/purchases");
+export const listSales = () => request("/sales");
 
 export const listExchanges = () => request("/exchanges");
 export const offerExchange = (offeredCouponId, requestedCouponId) =>
