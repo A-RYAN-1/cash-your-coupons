@@ -255,7 +255,13 @@ test("buy: records the purchase, hides the listing, and cannot be repeated", asy
   assert.equal(sale.couponName, `buy-${suffix}`);
   assert.equal(sale.couponValue, 410);
   assert.ok(sale.soldAt);
-  assert.deepEqual(Object.keys(sale).sort(), ["couponId", "couponName", "couponValue", "id", "soldAt"]);
+  assert.deepEqual(Object.keys(sale).sort(), [
+    "couponId",
+    "couponName",
+    "couponValue",
+    "id",
+    "soldAt",
+  ]);
   const buyerSales = await request(app).get("/sales").set(auth(buyer)).expect(200);
   assert.ok(!buyerSales.body.some((x) => x.couponId === id));
 
