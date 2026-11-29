@@ -8,7 +8,16 @@ import {
 } from "react-native";
 import { createCoupon, suggestCategory } from "../api";
 import { showError, showSuccess } from "../notify";
-import { Button, ChipRow, Field, Page, Screen } from "../ui";
+import {
+  Button,
+  ChipRow,
+  CouponCard,
+  Field,
+  Page,
+  Screen,
+  Stepper,
+  Tile,
+} from "../ui";
 import { space, type, useTheme } from "../theme";
 
 export const CATEGORIES = [
@@ -50,8 +59,11 @@ const parseDate = (text) => {
   return date > new Date() ? date : null;
 };
 
+const STEPS = ["Coupon", "Price", "Review"];
+
 const SellCouponsScreen = () => {
   const t = useTheme();
+  const [step, setStep] = useState(0);
   const [name, setName] = useState("");
   const [value, setValue] = useState("");
   const [details, setDetails] = useState("");
@@ -85,6 +97,27 @@ const SellCouponsScreen = () => {
     } finally {
       setSuggesting(false);
     }
+  };
+
+  // Each step checks only its own fields, so the seller is told what is missing where it is.
+  const next = () => {
+    if (step === 0 && (!name.trim() || !category)) {
+      showError("Enter the brand or coupon name and pick a category.");
+      return;
+    }
+    if (step === 1) {
+      if (!(parseFloat(value) > 0)) {
+        showError("Enter a price above zero.");
+        return;
+      }
+      if (!parseDate(expiry)) {
+        showError(
+          "Enter a future expiry date as DD-MM-YYYY, for example 11-04-2027.",
+        );
+        return;
+      }
+    }
+    setStep(step + 1);
   };
 
   const submit = async () => {
@@ -123,7 +156,8 @@ const SellCouponsScreen = () => {
       setHint("");
       setExpiry("");
       setVoucherCode("");
-      showSuccess("Your coupon is listed. Find it under Profile, Selling.");
+      setStep(0);
+      showSuccess("Your coupon is listed. Find it under Orders, Selling.");
     } catch (error) {
       showError(error.message);
     } finally {
@@ -138,86 +172,133 @@ const SellCouponsScreen = () => {
         behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
         <Page>
-          <Field
-            label="Brand or coupon name"
-            value={name}
-            onChangeText={setName}
-            placeholder="Swiggy, Myntra, Amazon"
-            maxLength={80}
-          />
+          <Stepper steps={STEPS} current={step} />
 
-          <View style={styles.group}>
-            <Text style={[type.label, { color: t.text }]}>Category</Text>
-            <ChipRow
-              options={CATEGORIES}
-              value={category}
-              onChange={(next) => {
-                setCategory(next);
-                setHint("");
-              }}
-            />
-            <Button
-              label="Suggest category"
-              variant="secondary"
-              small
-              onPress={suggest}
-              loading={suggesting}
-            />
-            {hint ? (
-              <Text style={[type.caption, { color: t.muted }]}>{hint}</Text>
+          {step === 0 ? (
+            <>
+              <View style={styles.preview}>
+                <Tile name={name || "Brand"} category={category} size="lg" />
+                <Text style={[type.caption, { color: t.muted }]}>
+                  This is how your brand tile looks to buyers.
+                </Text>
+              </View>
+              <Field
+                label="Brand or coupon name"
+                value={name}
+                onChangeText={setName}
+                placeholder="Swiggy, Myntra, Amazon"
+                maxLength={80}
+              />
+              <View style={styles.group}>
+                <Text style={[type.label, { color: t.text }]}>Category</Text>
+                <ChipRow
+                  options={CATEGORIES}
+                  value={category}
+                  onChange={(next) => {
+                    setCategory(next);
+                    setHint("");
+                  }}
+                />
+                <Button
+                  label="Suggest category"
+                  variant="secondary"
+                  small
+                  onPress={suggest}
+                  loading={suggesting}
+                />
+                {hint ? (
+                  <Text style={[type.caption, { color: t.muted }]}>{hint}</Text>
+                ) : null}
+              </View>
+            </>
+          ) : null}
+
+          {step === 1 ? (
+            <>
+              <Field
+                label="Price (INR)"
+                hint="What a buyer pays you. Pick a price below the coupon's face value so it sells."
+                value={value}
+                onChangeText={setValue}
+                keyboardType="decimal-pad"
+                placeholder="250"
+              />
+              <View style={styles.group}>
+                <Field
+                  label="Expiry date"
+                  value={expiry}
+                  onChangeText={setExpiry}
+                  placeholder="DD-MM-YYYY"
+                  keyboardType="numbers-and-punctuation"
+                  maxLength={10}
+                />
+                <ChipRow
+                  options={SHORTCUTS.map((s) => s.label)}
+                  value=""
+                  onChange={(label) => {
+                    const days = SHORTCUTS.find((s) => s.label === label).days;
+                    setExpiry(
+                      formatDate(
+                        new Date(Date.now() + days * 24 * 60 * 60 * 1000),
+                      ),
+                    );
+                  }}
+                />
+              </View>
+            </>
+          ) : null}
+
+          {step === 2 ? (
+            <>
+              <Field
+                label="Details"
+                value={details}
+                onChangeText={setDetails}
+                multiline
+                placeholder="What it gives, minimum order, terms"
+                maxLength={500}
+              />
+              <Field
+                label="Voucher code (optional)"
+                hint="Buyers see this only after they pay. It is never shown in the listing."
+                value={voucherCode}
+                onChangeText={setVoucherCode}
+                autoCapitalize="none"
+                autoCorrect={false}
+                placeholder="The code the buyer will redeem"
+                maxLength={100}
+              />
+              <Text style={[type.label, { color: t.text }]}>
+                How buyers will see it
+              </Text>
+              <CouponCard
+                coupon={{
+                  name: name.trim() || "Your coupon",
+                  value: parseFloat(value) || 0,
+                  details: details.trim(),
+                  category,
+                  expiryDate: (parseDate(expiry) || new Date()).toISOString(),
+                  hasCode: Boolean(voucherCode.trim()),
+                }}
+              />
+            </>
+          ) : null}
+
+          <View style={styles.nav}>
+            {step > 0 ? (
+              <Button
+                label="Back"
+                variant="secondary"
+                onPress={() => setStep(step - 1)}
+                disabled={busy}
+              />
             ) : null}
+            {step < STEPS.length - 1 ? (
+              <Button label="Next" onPress={next} />
+            ) : (
+              <Button label="List coupon" onPress={submit} loading={busy} />
+            )}
           </View>
-
-          <Field
-            label="Price (INR)"
-            value={value}
-            onChangeText={setValue}
-            keyboardType="decimal-pad"
-            placeholder="250"
-          />
-
-          <View style={styles.group}>
-            <Field
-              label="Expiry date"
-              value={expiry}
-              onChangeText={setExpiry}
-              placeholder="DD-MM-YYYY"
-              keyboardType="numbers-and-punctuation"
-              maxLength={10}
-            />
-            <ChipRow
-              options={SHORTCUTS.map((s) => s.label)}
-              value=""
-              onChange={(label) => {
-                const days = SHORTCUTS.find((s) => s.label === label).days;
-                setExpiry(
-                  formatDate(new Date(Date.now() + days * 24 * 60 * 60 * 1000)),
-                );
-              }}
-            />
-          </View>
-
-          <Field
-            label="Details"
-            value={details}
-            onChangeText={setDetails}
-            multiline
-            placeholder="What it gives, minimum order, terms"
-            maxLength={500}
-          />
-
-          <Field
-            label="Voucher code (optional)"
-            hint="Buyers see this only after they pay. It is never shown in the listing."
-            value={voucherCode}
-            onChangeText={setVoucherCode}
-            autoCapitalize="none"
-            autoCorrect={false}
-            placeholder="The code the buyer will redeem"
-            maxLength={100}
-          />
-
-          <Button label="List coupon" onPress={submit} loading={busy} />
         </Page>
       </KeyboardAvoidingView>
     </Screen>
@@ -227,6 +308,8 @@ const SellCouponsScreen = () => {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   group: { gap: space.sm },
+  preview: { alignItems: "center", gap: space.sm, paddingVertical: space.sm },
+  nav: { flexDirection: "row", gap: space.sm, justifyContent: "flex-end" },
 });
 
 export default SellCouponsScreen;
