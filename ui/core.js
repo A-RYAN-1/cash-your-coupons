@@ -62,8 +62,8 @@ export function Screen({ title, subtitle, action, children }) {
   const root = useRef(null);
   useInertWhenBlurred(root);
   return (
-    <SafeAreaView ref={root} style={s.safe} edges={["top"]}>
-      <View style={s.column}>
+    <SafeAreaView style={s.safe} edges={["top"]}>
+      <View ref={root} style={s.column}>
         <View style={s.header}>
           <View>
             <Text style={s.title} accessibilityRole="header">
