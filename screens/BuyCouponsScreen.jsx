@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useMemo } from "react";
+import React, { useState, useCallback, useMemo, useRef } from "react";
 import {
   RefreshControl,
   SafeAreaView,
@@ -25,6 +25,7 @@ import {
   expiryInfo,
   listPadding,
   rupees,
+  useInertWhenBlurred,
 } from "../ui";
 import { MAX_WIDTH, space, type, useTheme } from "../theme";
 import { CATEGORIES } from "./SellCouponsScreen";
@@ -60,6 +61,8 @@ const bucket = (expiryDate) => {
 const BuyCouponsScreen = () => {
   const t = useTheme();
   const navigation = useNavigation();
+  const root = useRef(null);
+  useInertWhenBlurred(root);
   const openCoupon = (coupon) =>
     navigation.navigate("CouponDetail", { coupon });
   const [coupons, setCoupons] = useState(null);
@@ -232,7 +235,7 @@ const BuyCouponsScreen = () => {
   if (coupons === null) {
     return (
       <SafeAreaView style={styles.safe}>
-        <View style={styles.column}>
+        <View ref={root} style={styles.column}>
           <HomeBar query="" onQuery={() => {}} />
           <HomeSkeleton />
         </View>
@@ -242,7 +245,7 @@ const BuyCouponsScreen = () => {
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: t.bg }]}>
-      <View style={styles.column}>
+      <View ref={root} style={styles.column}>
         <SectionList
           sections={sections}
           ListHeaderComponent={header}

@@ -50,7 +50,7 @@ const screenStyles = (t) => ({
 // The tab navigator keeps visited tabs mounted behind the current one and only marks them aria-hidden,
 // so on the web the Tab key still reached their buttons (axe aria-hidden-focus, CC-14). A screen that is
 // not focused is made inert, which removes its whole subtree from the focus order and the accessibility tree.
-function useInertWhenBlurred(ref) {
+export function useInertWhenBlurred(ref) {
   const focused = useIsFocused();
   useEffect(() => {
     if (Platform.OS === "web" && ref.current) ref.current.inert = !focused;
