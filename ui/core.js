@@ -1,6 +1,6 @@
 /* global setTimeout, clearTimeout */
 // Shared building blocks. Screens compose these and hold no colours or sizes of their own.
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Animated,
@@ -12,6 +12,7 @@ import {
   TextInput,
   View,
 } from "react-native";
+import { useIsFocused } from "@react-navigation/native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { subscribe } from "../notify";
 import {
@@ -46,10 +47,22 @@ const screenStyles = (t) => ({
   subtitle: { ...type.caption, color: t.muted, marginTop: 2 },
 });
 
+// The tab navigator keeps visited tabs mounted behind the current one and only marks them aria-hidden,
+// so on the web the Tab key still reached their buttons (axe aria-hidden-focus, CC-14). A screen that is
+// not focused is made inert, which removes its whole subtree from the focus order and the accessibility tree.
+function useInertWhenBlurred(ref) {
+  const focused = useIsFocused();
+  useEffect(() => {
+    if (Platform.OS === "web" && ref.current) ref.current.inert = !focused;
+  }, [focused, ref]);
+}
+
 export function Screen({ title, subtitle, action, children }) {
   const s = useStyles(screenStyles);
+  const root = useRef(null);
+  useInertWhenBlurred(root);
   return (
-    <SafeAreaView style={s.safe} edges={["top"]}>
+    <SafeAreaView ref={root} style={s.safe} edges={["top"]}>
       <View style={s.column}>
         <View style={s.header}>
           <View>
