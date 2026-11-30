@@ -33,7 +33,7 @@
   </a>
 </p>
 
-<p align="center"><sub>Last updated: 2026-11-29 &middot; Live on free tiers (Vercel for the web build, Render for the API, Neon for Postgres); also runs in Expo Go</sub></p>
+<p align="center"><sub>Last updated: 2026-11-30 &middot; Live on free tiers (Vercel for the web build, Render for the API, Neon for Postgres); also runs in Expo Go</sub></p>
 
 ---
 
@@ -75,22 +75,26 @@ in the first two minutes:
 1. On **Buy**, see five coupons from a demo seller grouped by how soon they expire, and use the search box and the filter.
 2. Press **Buy** on one: the purchase is recorded and the coupon leaves the list. A listing tagged "Voucher code included" hides its code until you buy it.
 3. Open **Orders**, then **Bought**: the coupon you bought and, if the seller added one, its voucher code.
-4. Open **Sell** to see the listing form (title, category, price, expiry as DD-MM-YYYY, description, and an optional voucher code that buyers see only after paying).
-5. Open **Exchange**, enter a category such as Food or a price, and search other users' coupons. Press **Offer a swap** on a match and pick one of your own coupons.
+4. Open **Sell** and step through the form (name and category, then price and expiry as DD-MM-YYYY, then details, an optional voucher code that buyers see only after paying, and a preview card). Stop before List coupon if you do not want to add a row for everyone.
+5. Open **Exchange**, enter a category such as Food or a price, and search other users' coupons. Press **Offer a swap** on a match: a sheet lists your own coupons with how their value compares; pick one.
 6. Sign in as the other demo account, open **Orders**, then **Offers**, and accept or decline the swap.
 
 <table>
   <tr>
     <td width="50%"><img src="docs/images/buy.png" alt="Buy screen with coupons grouped by expiry"><p align="center"><sub>Buy: listings sorted by soonest expiry; a tag shows a voucher code is included, never the code (<a href="#how-it-works">how a purchase works</a>)</sub></p></td>
-    <td width="50%"><img src="docs/images/sell.png" alt="Sell form after Suggest category: Online Gaming is selected with a note that it is 100 percent sure"><p align="center"><sub>Sell: Suggest category fills the chip from the name and details and the seller can change it (kept or changed is logged when the coupon is listed); an optional voucher code is shown to buyers only after they pay (<a href="#features">features</a>)</sub></p></td>
+    <td width="50%"><img src="docs/images/sell.png" alt="Sell, step 3 of 3 (Review): details, an optional voucher code and a preview card showing how buyers will see the Swiggy coupon"><p align="center"><sub>Sell, step 3: a three-step form (Coupon, Price, Review) ends with a preview of the card buyers will see; an optional voucher code is shown to buyers only after they pay (<a href="#features">features</a>)</sub></p></td>
   </tr>
   <tr>
-    <td width="50%"><img src="docs/images/exchange.png" alt="Exchange search with one match and an Offer a swap button"><p align="center"><sub>Exchange: find a match and offer a swap (<a href="#features">features</a>)</sub></p></td>
+    <td width="50%"><img src="docs/images/exchange.png" alt="Exchange: three matches for a price of 300 and the Offer a swap sheet showing the coupon you get and your own coupon as a card with a value-gap pill"><p align="center"><sub>Exchange: the swap sheet shows the coupon you get on top and your coupons below, each with how much less or more it is worth (<a href="#features">features</a>)</sub></p></td>
     <td width="50%"><img src="docs/images/orders.png" alt="Orders, Bought tab: purchases as history cards with a Paid status, two with their voucher codes and two whose seller added no code"><p align="center"><sub>Orders, Bought: the voucher code is revealed after purchase (<a href="#features">features</a>)</sub></p></td>
   </tr>
   <tr>
     <td width="50%"><img src="docs/images/offers.png" alt="Orders, Offers tab: a declined and a swapped offer as history cards"><p align="center"><sub>Offers: the owner accepts or declines a swap (<a href="#features">features</a>)</sub></p></td>
+    <td width="50%"><img src="docs/images/account.png" alt="Account: a profile header, grouped rows for name, gender, age, phone, address and date of birth, shortcuts to Orders and Sell, and a Sign out row"><p align="center"><sub>Account: details as grouped rows (a tap opens the edit sheet), shortcuts and Sign out (<a href="#features">features</a>)</sub></p></td>
+  </tr>
+  <tr>
     <td width="50%"><img src="docs/images/reset.png" alt="Reset your password: email, the code from the email and a new password"><p align="center"><sub>Reset: a forgotten password is changed with a code mailed to the account (<a href="#features">features</a>)</sub></p></td>
+    <td width="50%"></td>
   </tr>
 </table>
 
@@ -99,7 +103,7 @@ in the first two minutes:
 ## Features
 
 - **Email and password accounts**: sign up and sign in; passwords are hashed with bcrypt and a signed login token is kept on the device (AsyncStorage), so a reload stays signed in. **Forgot your password** mails an 8-character code (30 minutes, one use, locked after 5 wrong guesses, 3 mails an hour per account) that sets a new password.
-- **Sell**: list a coupon with name, value, details, category and expiry date.
+- **Sell**: list a coupon in three steps (Coupon, Price, Review) with a brand tile that updates as you type and, on the last step, a preview of the card buyers will see.
   - Categories are chips: Food, Clothes, Travel and others. "Suggest category" fills the chip from the name and details (a naive Bayes classifier in the API); the seller can change it, and nothing is saved until the coupon is listed. When the coupon is listed the API records whether the seller kept the suggestion or changed it, and `GET /coupons/suggestions/summary` shows the kept rate and the recent changes (names and categories only, never the seller).
   - Expiry is typed as DD-MM-YYYY, with one-tap shortcuts for 1 week, 1 month and 3 months.
   - An optional voucher code (up to 100 characters). Listings show only a "Voucher code included" tag; the code itself is never sent by browse or search.
@@ -107,13 +111,13 @@ in the first two minutes:
   - Your own listings are not shown to you.
   - The buyer receives the voucher code only after the purchase, in the purchase response and under Orders, Bought. The seller sees the code they entered under Orders, Selling; nobody else does.
   - A purchase is one database transaction that locks the listing: it fails if the coupon is gone, expired or your own, and two buyers racing for one coupon cannot both win.
-- **Exchange**: search other users' coupons by category or price, and offer one of your own in exchange.
+- **Exchange**: search other users' coupons by category or price, and offer one of your own in exchange. Tapping Offer a swap opens a sheet with the coupon you get on top and your own coupons as cards, each with a pill that says how much less or more it is worth than theirs; a search with no filter shows a hint instead of an empty list.
   - The owner accepts or declines under Orders, Offers; the offerer can cancel while it is pending.
   - Accepting is one transaction that locks both coupons: both become exchanged, and every other pending offer on either coupon is closed. A coupon that is withdrawn, sold or expired cannot be exchanged, and withdrawing or selling one cancels its pending offers.
   - After an accepted swap each side sees the voucher code of the coupon they received, on the accepted offer. A pending, declined or cancelled offer shows no code.
   - Rules: you can only offer a coupon you listed, never ask for your own, and there is one pending offer per pair.
 - **Orders**: your deals as history cards with a brand tile, date, value and a status pill: Bought (with the voucher code), Selling (each listing can be withdrawn after a confirmation), Sold (from `GET /sales`, which never names the buyer or returns the code) and Offers (swaps with Accept, Decline or Cancel). Loading, empty and error states are shown for each.
-- **Account**: your details and sign out.
+- **Account**: a profile header, your details as grouped rows (a tap opens an edit sheet), shortcuts to Orders and Sell, and a Sign out row.
 
 ## Why it exists
 
@@ -318,6 +322,7 @@ compute-hours a month, far above a demo.
 - Money is not handled: a purchase marks the coupon sold, with no payment.
 - `npm audit` reports high-severity findings in transitive dependencies of Expo for the app (the API is clean); not fixed yet.
 - The category suggestion is small: 96 hand-written training coupons and a 48-coupon test set written by one person, so 60.4% is a measure on that set, not on real listings, and a brand outside its vocabulary falls back to "Others". It suggests a category only; the app has one price field set by the seller, and there is no sales data to learn a price from. Kept or changed is now logged per listing, but the log starts empty on 2026-11-15, so no accuracy on real listings is claimed yet; the training set is not retrained from it automatically.
+- On a wide screen the web build is one centred column about 480 px wide (the screenshots above show it); a desktop layout with a side bar and a grid has not been built.
 - No screen tests; two lint hook-dependency warnings. After a tab switch the hidden previous tab stays focusable (axe `aria-hidden-focus`, 1 serious, measured 2026-11-29 on the web build; comes from the tab navigator).
 
 **Planned**
