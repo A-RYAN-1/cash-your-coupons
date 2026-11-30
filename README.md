@@ -323,7 +323,7 @@ compute-hours a month, far above a demo.
 - `npm audit` reports high-severity findings in transitive dependencies of Expo for the app (the API is clean); not fixed yet.
 - The category suggestion is small: 96 hand-written training coupons and a 48-coupon test set written by one person, so 60.4% is a measure on that set, not on real listings, and a brand outside its vocabulary falls back to "Others". It suggests a category only; the app has one price field set by the seller, and there is no sales data to learn a price from. Kept or changed is now logged per listing, but the log starts empty on 2026-11-15, so no accuracy on real listings is claimed yet; the training set is not retrained from it automatically.
 - On a wide screen the web build is one centred column about 480 px wide (the screenshots above show it); a desktop layout with a side bar and a grid has not been built.
-- No screen tests; two lint hook-dependency warnings. After a tab switch the hidden previous tab stays focusable (axe `aria-hidden-focus`, 1 serious, measured 2026-11-29 on the web build; comes from the tab navigator).
+- No screen tests; two lint hook-dependency warnings. Axe on the live web build after a tab switch: 0 serious or critical on 2026-11-30 (a tab that is not in focus is inert; it was `aria-hidden-focus`, 1 serious, until then).
 
 **Planned**
 
