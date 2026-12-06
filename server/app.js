@@ -113,11 +113,30 @@ function createApp({
     return fail(res, 500, "Server error");
   };
 
-  const authenticate = (req, res, next) => {
+  // The phone app sends the token as a Bearer header; the web build holds it in an httpOnly cookie.
+  const SESSION_COOKIE = "cyc-session";
+  const tokenOf = (req) => {
     const header = req.headers.authorization;
-    if (!header) return fail(res, 401, "Access denied");
-    jwt.verify(header.replace(/^Bearer\s+/i, ""), JWT_SECRET, (err, payload) => {
+    if (header) return header.replace(/^Bearer\s+/i, "");
+    return /(?:^|;\s*)cyc-session=([^;]+)/.exec(req.headers.cookie || "")?.[1];
+  };
+
+  // A token is also refused when it was issued before the account's last password reset.
+  const authenticate = (req, res, next) => {
+    const token = tokenOf(req);
+    if (!token) return fail(res, 401, "Access denied");
+    jwt.verify(token, JWT_SECRET, async (err, payload) => {
       if (err) return fail(res, 401, "Invalid or expired token");
+      try {
+        const live = await pool.query(
+          `SELECT 1 FROM users
+           WHERE id = $1 AND date_trunc('second', sessions_valid_after) <= to_timestamp($2)`,
+          [payload.id, payload.iat]
+        );
+        if (live.rows.length === 0) return fail(res, 401, "Invalid or expired token");
+      } catch (dbErr) {
+        return serverError(req, res, dbErr, "session check failed");
+      }
       req.user = { id: payload.id };
       next();
     });
@@ -125,6 +144,24 @@ function createApp({
 
   const issueToken = (userId) =>
     jwt.sign({ id: userId }, JWT_SECRET, { expiresIn: JWT_EXPIRES_IN });
+
+  // Signs in: the token goes to the body (phone app) and into an httpOnly cookie (web build).
+  // SameSite=Strict keeps other sites from riding the cookie, so no CSRF token is needed.
+  const startSession = (req, res, userId) => {
+    const token = issueToken(userId);
+    res.cookie(SESSION_COOKIE, token, {
+      httpOnly: true,
+      sameSite: "strict",
+      secure: req.secure,
+      maxAge: jwt.decode(token).exp * 1000 - Date.now(),
+    });
+    return token;
+  };
+
+  app.post("/auth/logout", (req, res) => {
+    res.clearCookie(SESSION_COOKIE, { httpOnly: true, sameSite: "strict", secure: req.secure });
+    res.status(204).end();
+  });
 
   app.get("/health", async (req, res) => {
     try {
@@ -148,7 +185,7 @@ function createApp({
         [email, hashed]
       );
       const user = result.rows[0];
-      res.status(201).json({ token: issueToken(user.id), user });
+      res.status(201).json({ token: startSession(req, res, user.id), user });
     } catch (err) {
       if (err.code === "23505") return fail(res, 409, "An account with this email already exists");
       return serverError(req, res, err, "register failed");
@@ -167,7 +204,7 @@ function createApp({
       if (!hash || !(await bcrypt.compare(password, hash))) {
         return fail(res, 401, "Invalid email or password");
       }
-      res.json({ token: issueToken(user.id), user });
+      res.json({ token: startSession(req, res, user.id), user });
     } catch (err) {
       return serverError(req, res, err, "login failed");
     }

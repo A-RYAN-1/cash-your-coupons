@@ -16,7 +16,7 @@ const app = createApp({
   mailer: { send: async (to, subject, text) => sent.push({ to, text }) },
 });
 const suffix = Date.now().toString(36);
-const emails = [1, 2, 3, 4].map((n) => `reset${n}-${suffix}@example.com`);
+const emails = [1, 2, 3, 4, 5].map((n) => `reset${n}-${suffix}@example.com`);
 const OLD = "old-password-1";
 const NEW = "new-password-2";
 
@@ -40,6 +40,17 @@ test.after(async () => {
   );
   await pool.query("DELETE FROM users WHERE email = ANY($1)", [emails]);
   await pool.end();
+});
+
+test("a password reset ends the sessions opened before it", async () => {
+  const email = emails[4];
+  const old = (await login(email, OLD)).body.token;
+  const me = (token) => request(app).get("/me").set("Authorization", `Bearer ${token}`);
+  assert.equal((await me(old)).status, 200);
+  await forgot(email);
+  assert.equal((await reset(email, lastCode(email))).status, 200);
+  assert.equal((await me(old)).status, 401);
+  assert.equal((await me((await login(email, NEW)).body.token)).status, 200);
 });
 
 test("an unknown email gets the same answer and no mail", async () => {
