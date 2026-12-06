@@ -33,7 +33,7 @@
   </a>
 </p>
 
-<p align="center"><sub>Last updated: 2026-11-30 &middot; Live on free tiers (Vercel for the web build, Render for the API, Neon for Postgres); also runs in Expo Go</sub></p>
+<p align="center"><sub>Last updated: 2026-12-06 &middot; Live on free tiers (Vercel for the web build, Render for the API, Neon for Postgres); also runs in Expo Go</sub></p>
 
 ---
 
@@ -102,7 +102,7 @@ in the first two minutes:
 
 ## Features
 
-- **Email and password accounts**: sign up and sign in; passwords are hashed with bcrypt and a signed login token is kept on the device (AsyncStorage), so a reload stays signed in. **Forgot your password** mails an 8-character code (30 minutes, one use, locked after 5 wrong guesses, 3 mails an hour per account) that sets a new password.
+- **Email and password accounts**: sign up and sign in; passwords are hashed with bcrypt and the login is a signed token: the phone app keeps it in AsyncStorage, the web build holds it in an httpOnly, Secure, SameSite=Strict cookie that scripts cannot read, so a reload stays signed in. A password reset ends every login issued before it. **Forgot your password** mails an 8-character code (30 minutes, one use, locked after 5 wrong guesses, 3 mails an hour per account) that sets a new password.
 - **Sell**: list a coupon in three steps (Coupon, Price, Review) with a brand tile that updates as you type and, on the last step, a preview of the card buyers will see.
   - Categories are chips: Food, Clothes, Travel and others. "Suggest category" fills the chip from the name and details (a naive Bayes classifier in the API); the seller can change it, and nothing is saved until the coupon is listed. When the coupon is listed the API records whether the seller kept the suggestion or changed it, and `GET /coupons/suggestions/summary` shows the kept rate and the recent changes (names and categories only, never the seller).
   - Expiry is typed as DD-MM-YYYY, with one-tap shortcuts for 1 week, 1 month and 3 months.
@@ -130,7 +130,7 @@ that is tested here instead of in a console that cannot be reviewed.
 
 ```mermaid
 flowchart LR
-    App["Expo app (React Native, web build on Vercel)"] -->|HTTPS, Bearer token| API["Express API (Render)"]
+    App["Expo app (React Native, web build on Vercel)"] -->|HTTPS, Bearer token (phone) or httpOnly cookie via the /api proxy (web)| API["Express API (Render)"]
     API -->|SQL| DB[("PostgreSQL (Neon)")]
     DB --- U["users"]
     DB --- C["coupons"]
@@ -175,7 +175,7 @@ is a second guard, so two buyers cannot both get the same coupon.
 
 1. **An own API instead of Firebase.** Rules, validation and the purchase transaction are code in this repository, with tests, and a new feature never waits on a console. Trade-off: a server to host, which on the free plan sleeps after 15 minutes idle.
 2. **The purchase is a locked transaction.** The listing row is locked, checked, marked sold and the purchase recorded in one step. Sold and withdrawn listings stay in the table, so there is history.
-3. **One codebase for phone and browser.** `api.js` is the only network module, the session token is kept in AsyncStorage on every platform, and `notify.js` and `ui.js` replace `Alert` and `confirm`, which differ on the web. Trade-off: the token lives in storage the app can read, not an httpOnly cookie; acceptable for a demo, a gap to close for real money.
+3. **One codebase for phone and browser.** `api.js` is the only network module, the session token is kept in AsyncStorage on the phone and in an httpOnly cookie on the web, and `notify.js` and `ui.js` replace `Alert` and `confirm`, which differ on the web. The web build calls the API through the same-origin `/api` rewrite in `vercel.json`, because browsers block cross-site cookies.
 4. **Settings from environment variables.** The app reads `EXPO_PUBLIC_API_URL` (public by design) and fails on startup if it is missing; the API reads its secrets from its own environment and refuses to start without them.
 
 <details>
@@ -265,7 +265,7 @@ SDK is needed. When Expo Go moves on to a newer SDK, upgrade with `npx expo inst
 
 | Variable | What it is | Needed |
 |---|---|---|
-| `EXPO_PUBLIC_API_URL` | address of the API, no trailing slash | always |
+| `EXPO_PUBLIC_API_URL` | address of the API, no trailing slash; `/api` on the live web build selects the cookie session through the proxy | always |
 
 **API** (`server/.env`, see `server/.env.example`):
 
@@ -304,7 +304,7 @@ compute-hours a month, far above a demo.
 
 1. Create a Neon Postgres database; copy its connection string.
 2. On Render, create a free Node web service from this repo with root directory `server`, build `npm ci && npm run migrate`, start `npm start`, and the four API settings above.
-3. On Vercel, import the repo, set `EXPO_PUBLIC_API_URL` to the Render URL for Production and Preview, and deploy.
+3. On Vercel, import the repo, set `EXPO_PUBLIC_API_URL` to `/api` for Production and Preview (and point the `/api` rewrite in `vercel.json` at your Render URL), and deploy.
 4. Run `npm run seed` in `server/` with the database variables to create the demo accounts.
 
 </details>
@@ -317,7 +317,7 @@ compute-hours a month, far above a demo.
 
 **Known limitations**
 
-- The login token is kept in app storage, not an httpOnly cookie, and there is no email check at sign-up. A password reset does not end logins already issued (they last 7 days). The reset mail is sent through Brevo only when `BREVO_API_KEY` and `MAIL_FROM` are set; on 2026-11-21 the live API sent a reset mail to a Gmail inbox and the code changed a password once (a second use was refused). The sender is a gmail.com address, which Brevo flags for DKIM and DMARC, so delivery to other providers is untested and may land in spam.
+- There is no email check at sign-up. On the live web build the token is not readable by script: on 2026-12-06 a browser login left localStorage and `document.cookie` empty, the cookie was httpOnly, Secure and SameSite=Strict, and a reload stayed signed in. The phone app and a local web run still keep the token in app storage. A password reset ends logins issued before it (covered by a server test; not tried against the live mail flow). The reset mail is sent through Brevo only when `BREVO_API_KEY` and `MAIL_FROM` are set; on 2026-11-21 the live API sent a reset mail to a Gmail inbox and the code changed a password once (a second use was refused). The sender is a gmail.com address, which Brevo flags for DKIM and DMARC, so delivery to other providers is untested and may land in spam.
 - The voucher code is stored as plain text in the database and shown to the buyer as typed; the app does not check that a code is valid with the brand, so a buyer relies on the seller. There is no dispute or refund flow.
 - Money is not handled: a purchase marks the coupon sold, with no payment.
 - `npm audit` reports high-severity findings in transitive dependencies of Expo for the app (the API is clean); not fixed yet.
@@ -336,7 +336,7 @@ compute-hours a month, far above a demo.
 - [x] Category suggestion for a listing, measured against a keyword baseline (2026-11-13). Price suggestion dropped: no sales data to learn from.
 - [x] Log whether the seller kept or changed the suggested category, with a rate-limited review endpoint (2026-11-15).
 - [x] Password reset by an emailed code (2026-11-20).
-- [ ] An httpOnly session cookie for the web build through a same-origin proxy, and ending sessions on reset.
+- [x] An httpOnly session cookie for the web build through a same-origin proxy, and ending sessions on reset (2026-12-06).
 
 ## Credits
 
