@@ -1,27 +1,42 @@
 // The one place the app talks to the backend. Every screen calls these functions and nothing
-// else, so the session (a login token kept in AsyncStorage, on the web too) lives here.
+// else, so the session lives here: a token in AsyncStorage on the phone, an httpOnly cookie on the
+// web build (its API_URL is the same-origin "/api" proxy in vercel.json, so no script reads it).
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { API_URL } from "./config";
 
 const TOKEN_KEY = "cyc-token";
 
+// shortcut: the web dev server points at an absolute API_URL and keeps the token, like the phone.
+const cookieSession = API_URL.startsWith("/");
+
 let token = null;
+let signedIn = false;
 const listeners = new Set();
 
-const announce = () => listeners.forEach((listener) => listener(token !== null));
+const announce = () => listeners.forEach((listener) => listener(signedIn));
 
 async function setToken(value) {
-  token = value;
-  if (value) await AsyncStorage.setItem(TOKEN_KEY, value);
+  token = cookieSession ? null : value;
+  signedIn = value !== null;
+  if (cookieSession) {
+    // Clear the cookie on the server; it cannot be removed from script.
+    if (!signedIn) await fetch(`${API_URL}/auth/logout`, { method: "POST" }).catch(() => {});
+  } else if (value) await AsyncStorage.setItem(TOKEN_KEY, value);
   else await AsyncStorage.removeItem(TOKEN_KEY);
   announce();
 }
 
 // Call once at startup: restores a saved login and tells the listeners.
 export async function restoreSession() {
-  token = await AsyncStorage.getItem(TOKEN_KEY);
+  if (cookieSession) {
+    // The cookie is invisible to script: ask the server whether it still holds a session.
+    signedIn = (await fetch(`${API_URL}/me`).catch(() => null))?.ok === true;
+  } else {
+    token = await AsyncStorage.getItem(TOKEN_KEY);
+    signedIn = token !== null;
+  }
   announce();
-  return token !== null;
+  return signedIn;
 }
 
 export function onSessionChange(listener) {
@@ -43,7 +58,7 @@ async function request(path, { method = "GET", body } = {}) {
   } catch {
     throw new Error("Cannot reach the server. Check your connection and try again.");
   }
-  if (response.status === 401 && token) {
+  if (response.status === 401 && signedIn) {
     // The saved login expired or was revoked: drop it so the app returns to the login screen.
     await setToken(null);
   }

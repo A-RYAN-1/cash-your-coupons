@@ -9,7 +9,7 @@
     "check": "npm run lint && npx expo-doctor && npx expo export --platform android --output-dir .expo/check-android && npx expo export --platform web --output-dir .expo/check-web"
   },
   "dependencies": {
-    "@expo/metro-runtime": "~58.0.14",
+    "@expo/metro-runtime": "~58.0.18",
     "@expo/vector-icons": "^15.0.2",
     "@react-native-async-storage/async-storage": "2.2.0",
     "@react-native-community/datetimepicker": "9.2.1",
@@ -18,7 +18,7 @@
     "@react-navigation/native": "^7.1.13",
     "@react-navigation/stack": "^7.3.6",
     "eslint-config-expo": "~58.0.4",
-    "expo": "~58.1.0",
+    "expo": "~58.1.1",
     "expo-font": "~58.0.8",
     "expo-linear-gradient": "~58.0.4",
     "expo-splash-screen": "~58.0.15",

@@ -90,7 +90,10 @@ function registerRecoveryRoutes(app, { mailer, authRateLimit, fail, serverError 
         return invalid();
       }
       const hashed = await bcrypt.hash(password, 10);
-      await client.query("UPDATE users SET password = $2 WHERE id = $1", [row.user_id, hashed]);
+      await client.query(
+        "UPDATE users SET password = $2, session_version = session_version + 1 WHERE id = $1",
+        [row.user_id, hashed]
+      );
       await client.query(
         "UPDATE password_resets SET used_at = now() WHERE user_id = $1 AND used_at IS NULL",
         [row.user_id]

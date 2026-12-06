@@ -93,6 +93,22 @@ test("register rejects a duplicate email, case-insensitively, with 409", async (
     .expect(409);
 });
 
+test("login sets an httpOnly SameSite=Strict cookie that signs requests, and logout clears it", async () => {
+  const res = await request(app)
+    .post("/auth/login")
+    .send({ email: emails[0], password: PASSWORD })
+    .expect(200);
+  const cookie = res.headers["set-cookie"][0];
+  assert.match(cookie, /^cyc-session=/);
+  assert.match(cookie, /HttpOnly/);
+  assert.match(cookie, /SameSite=Strict/);
+  const pair = cookie.split(";")[0];
+  await request(app).get("/me").set("Cookie", pair).expect(200);
+  await request(app).get("/me").set("Cookie", "cyc-session=garbage").expect(401);
+  const out = await request(app).post("/auth/logout").expect(204);
+  assert.match(out.headers["set-cookie"][0], /^cyc-session=;/);
+});
+
 test("login returns a token, and a wrong password or unknown email gets the same 401", async () => {
   const ok = await request(app)
     .post("/auth/login")
