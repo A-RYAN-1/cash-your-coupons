@@ -121,7 +121,7 @@ function createApp({
     return /(?:^|;\s*)cyc-session=([^;]+)/.exec(req.headers.cookie || "")?.[1];
   };
 
-  // A token is also refused when it was issued before the account's last password reset.
+  // A token is also refused when its session version is behind the account's (a reset raises it).
   const authenticate = (req, res, next) => {
     const token = tokenOf(req);
     if (!token) return fail(res, 401, "Access denied");
@@ -129,9 +129,8 @@ function createApp({
       if (err) return fail(res, 401, "Invalid or expired token");
       try {
         const live = await pool.query(
-          `SELECT 1 FROM users
-           WHERE id = $1 AND date_trunc('second', sessions_valid_after) <= to_timestamp($2)`,
-          [payload.id, payload.iat]
+          "SELECT 1 FROM users WHERE id = $1 AND session_version = $2",
+          [payload.id, payload.v ?? 0]
         );
         if (live.rows.length === 0) return fail(res, 401, "Invalid or expired token");
       } catch (dbErr) {
@@ -142,13 +141,13 @@ function createApp({
     });
   };
 
-  const issueToken = (userId) =>
-    jwt.sign({ id: userId }, JWT_SECRET, { expiresIn: JWT_EXPIRES_IN });
+  const issueToken = (userId, version = 0) =>
+    jwt.sign({ id: userId, v: version }, JWT_SECRET, { expiresIn: JWT_EXPIRES_IN });
 
   // Signs in: the token goes to the body (phone app) and into an httpOnly cookie (web build).
   // SameSite=Strict keeps other sites from riding the cookie, so no CSRF token is needed.
-  const startSession = (req, res, userId) => {
-    const token = issueToken(userId);
+  const startSession = (req, res, userId, version) => {
+    const token = issueToken(userId, version);
     res.cookie(SESSION_COOKIE, token, {
       httpOnly: true,
       sameSite: "strict",
@@ -197,14 +196,14 @@ function createApp({
     if (error) return fail(res, 400, error);
     try {
       const result = await pool.query(
-        `SELECT password, ${PROFILE_COLUMNS} FROM users WHERE email = $1`,
+        `SELECT password, session_version, ${PROFILE_COLUMNS} FROM users WHERE email = $1`,
         [email]
       );
-      const { password: hash, ...user } = result.rows[0] || {};
+      const { password: hash, session_version: version, ...user } = result.rows[0] || {};
       if (!hash || !(await bcrypt.compare(password, hash))) {
         return fail(res, 401, "Invalid email or password");
       }
-      res.json({ token: startSession(req, res, user.id), user });
+      res.json({ token: startSession(req, res, user.id, version), user });
     } catch (err) {
       return serverError(req, res, err, "login failed");
     }
