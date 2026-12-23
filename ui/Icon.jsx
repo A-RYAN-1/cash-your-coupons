@@ -10,7 +10,7 @@ export function Icon({ name, size = "md", tone = "text", color }) {
       name={name}
       size={sizes[size]}
       color={color ?? t[tone]}
-      accessible={false}
+      aria-hidden
     />
   );
 }

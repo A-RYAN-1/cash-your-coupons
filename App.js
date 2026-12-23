@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { View, useWindowDimensions } from "react-native";
+import { View } from "react-native";
 import {
   NavigationContainer,
   DefaultTheme,
@@ -19,14 +19,14 @@ import LoginScreen from "./screens/LoginScreen";
 import CouponDetailScreen from "./screens/CouponDetailScreen";
 import { Loading, ToastHost } from "./ui";
 import {
-  MAX_WIDTH,
   TAB_BAR,
   icon,
   space,
   type,
-  WIDE_BREAKPOINT,
   useIsDark,
+  useLayout,
   useTheme,
+  wide,
 } from "./theme";
 
 const Stack = createStackNavigator();
@@ -42,6 +42,7 @@ const icons = {
 
 const MainTabs = () => {
   const t = useTheme();
+  const { isWide } = useLayout();
   return (
     <Tab.Navigator
       screenOptions={({ route }) => ({
@@ -55,14 +56,27 @@ const MainTabs = () => {
         ),
         tabBarActiveTintColor: t.accent,
         tabBarInactiveTintColor: t.muted,
-        tabBarStyle: {
-          backgroundColor: t.surface,
-          borderTopColor: t.border,
-          height: TAB_BAR,
-          paddingTop: space.xs + 2,
-          paddingBottom: space.xs + 2,
+        tabBarActiveBackgroundColor: isWide ? t.accentSoft : undefined,
+        tabBarPosition: isWide ? "left" : "bottom",
+        tabBarStyle: isWide
+          ? {
+              backgroundColor: t.surface,
+              borderRightColor: t.border,
+              minWidth: wide.sidebar,
+              width: wide.sidebar,
+              paddingTop: space.md,
+            }
+          : {
+              backgroundColor: t.surface,
+              borderTopColor: t.border,
+              height: TAB_BAR,
+              paddingTop: space.xs + 2,
+              paddingBottom: space.xs + 2,
+            },
+        tabBarLabelStyle: {
+          ...(isWide ? type.label : type.micro),
+          flexShrink: 0,
         },
-        tabBarLabelStyle: { ...type.label, flexShrink: 0 },
       })}
     >
       <Tab.Screen name="Buy" component={BuyCouponsScreen} />
@@ -75,36 +89,6 @@ const MainTabs = () => {
         options={{ title: "Account" }}
       />
     </Tab.Navigator>
-  );
-};
-
-// On a wide window the app is a phone-width column in the middle, not stretched (pattern B25).
-const Frame = ({ children }) => {
-  const t = useTheme();
-  const { width } = useWindowDimensions();
-  const wide = width >= WIDE_BREAKPOINT;
-  return (
-    <View
-      style={{
-        flex: 1,
-        backgroundColor: wide ? t.surfaceAlt : t.bg,
-        alignItems: "center",
-      }}
-    >
-      <View
-        style={{
-          flex: 1,
-          width: "100%",
-          maxWidth: wide ? MAX_WIDTH : undefined,
-          backgroundColor: t.bg,
-          borderLeftWidth: wide ? 1 : 0,
-          borderRightWidth: wide ? 1 : 0,
-          borderColor: t.border,
-        }}
-      >
-        {children}
-      </View>
-    </View>
   );
 };
 
@@ -134,7 +118,7 @@ const App = () => {
   };
 
   return (
-    <Frame>
+    <View style={{ flex: 1, backgroundColor: t.bg }}>
       <StatusBar style={dark ? "light" : "dark"} />
       {isLoading ? (
         <Loading />
@@ -158,7 +142,7 @@ const App = () => {
         </NavigationContainer>
       )}
       <ToastHost />
-    </Frame>
+    </View>
   );
 };
 

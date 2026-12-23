@@ -19,12 +19,14 @@ import {
   MAX_WIDTH,
   TAB_BAR,
   TARGET,
+  centred,
   elevation,
   motion,
   radius,
   space,
   type,
   useCategoryColor,
+  useLayout,
   useTheme,
 } from "../theme";
 import { Icon } from "./Icon";
@@ -34,7 +36,7 @@ import { useStyles } from "./useStyles";
 
 const screenStyles = (t) => ({
   safe: { flex: 1, backgroundColor: t.bg },
-  column: { flex: 1, width: "100%", maxWidth: MAX_WIDTH, alignSelf: "center" },
+  column: { flex: 1 },
   header: {
     flexDirection: "row",
     alignItems: "flex-end",
@@ -59,12 +61,13 @@ export function useInertWhenBlurred(ref) {
 
 export function Screen({ title, subtitle, action, children }) {
   const s = useStyles(screenStyles);
+  const { read } = useLayout();
   const root = useRef(null);
   useInertWhenBlurred(root);
   return (
     <SafeAreaView style={s.safe} edges={["top"]}>
       <View ref={root} style={s.column}>
-        <View style={s.header}>
+        <View style={[s.header, centred(read)]}>
           <View>
             <Text style={s.title} accessibilityRole="header">
               {title}
@@ -81,9 +84,11 @@ export function Screen({ title, subtitle, action, children }) {
 
 // A scrolling form or page body with the standard padding.
 export function Page({ children, ...props }) {
+  const { read } = useLayout();
   return (
     <ScrollView
       contentContainerStyle={{
+        ...centred(read),
         padding: space.md,
         paddingBottom: space.xl,
         gap: space.md,
@@ -341,6 +346,13 @@ export function expiryInfo(expiryDate) {
 export const rupees = (value) => `₹${Number(value).toLocaleString("en-IN")}`;
 
 const couponStyles = (t) => ({
+  fill: { flex: 1 },
+  footerFill: { marginTop: "auto" },
+  // The whole card opens the coupon through one button under the content, so Buy is not a button
+  // inside a button. Text lets taps through to it.
+  open: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0 },
+  through: { pointerEvents: "none" },
+  throughSelf: { pointerEvents: "box-none" },
   top: { flexDirection: "row", alignItems: "center", gap: space.md },
   heading: { flex: 1, gap: space.xxs },
   name: { ...type.heading, color: t.text },
@@ -396,18 +408,22 @@ export function CodeBox({ label, code }) {
 }
 
 // Brand tile, name and category on the left, face value on the right, expiry badge and action below (pattern B2).
-export function CouponCard({ coupon, action, code, onPress }) {
+// `fill` stretches the card to its grid row and keeps the action at the bottom.
+export function CouponCard({ coupon, action, code, onPress, fill }) {
   const s = useStyles(couponStyles);
   const expiry = expiryInfo(coupon.expiryDate);
   const tint = useCategoryColor(coupon.category);
   return (
-    <Card
-      onPress={onPress}
-      label={
-        onPress ? `${coupon.name}, ${rupees(coupon.value)}. Open` : undefined
-      }
-    >
-      <View style={s.top}>
+    <Card style={fill && s.fill}>
+      {onPress ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Open ${coupon.name}, ${rupees(coupon.value)}`}
+          onPress={onPress}
+          style={s.open}
+        />
+      ) : null}
+      <View style={[s.top, s.through]}>
         <Tile name={coupon.name} category={coupon.category} />
         <View style={s.heading}>
           <Text style={s.name}>{coupon.name}</Text>
@@ -420,12 +436,12 @@ export function CouponCard({ coupon, action, code, onPress }) {
         <Text style={s.value}>{rupees(coupon.value)}</Text>
       </View>
       {coupon.details ? (
-        <Text style={s.details} numberOfLines={3}>
+        <Text style={[s.details, s.through]} numberOfLines={3}>
           {coupon.details}
         </Text>
       ) : null}
-      <View style={s.footer}>
-        <View style={s.tags}>
+      <View style={[s.footer, fill && s.footerFill, s.throughSelf]}>
+        <View style={[s.tags, s.through]}>
           <Pill label={expiry.label} tone={expiry.tone} />
           {coupon.hasCode ? <Pill label="Voucher code included" /> : null}
         </View>
@@ -605,7 +621,7 @@ const toastStyles = (t) => ({
     right: space.md,
     bottom: TAB_BAR + space.md,
     maxWidth: MAX_WIDTH - 2 * space.md,
-    alignSelf: "center",
+    marginHorizontal: "auto",
     flexDirection: "row",
     alignItems: "center",
     gap: space.sm + 2,

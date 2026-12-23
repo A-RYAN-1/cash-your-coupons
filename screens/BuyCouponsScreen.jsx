@@ -27,7 +27,7 @@ import {
   rupees,
   useInertWhenBlurred,
 } from "../ui";
-import { MAX_WIDTH, space, type, useTheme } from "../theme";
+import { centred, space, type, useLayout, useTheme } from "../theme";
 import { CATEGORIES } from "./SellCouponsScreen";
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -49,6 +49,12 @@ const SORTERS = {
   Newest: (a, b) => new Date(b.createdAt ?? 0) - new Date(a.createdAt ?? 0),
 };
 
+// Cuts a list into grid rows; a phone has rows of one.
+const rowsOf = (list, columns) =>
+  Array.from({ length: Math.ceil(list.length / columns) }, (_, i) =>
+    list.slice(i * columns, (i + 1) * columns),
+  );
+
 // The server sends other people's unexpired listings, soonest expiry first.
 const bucket = (expiryDate) => {
   const left = new Date(expiryDate) - new Date();
@@ -60,6 +66,7 @@ const bucket = (expiryDate) => {
 
 const BuyCouponsScreen = () => {
   const t = useTheme();
+  const { columns, grid } = useLayout();
   const navigation = useNavigation();
   const root = useRef(null);
   useInertWhenBlurred(root);
@@ -235,7 +242,7 @@ const BuyCouponsScreen = () => {
   if (coupons === null) {
     return (
       <SafeAreaView style={styles.safe}>
-        <View ref={root} style={styles.column}>
+        <View ref={root} style={[styles.column, centred(grid)]}>
           <HomeBar query="" onQuery={() => {}} />
           <HomeSkeleton />
         </View>
@@ -247,10 +254,16 @@ const BuyCouponsScreen = () => {
     <SafeAreaView style={[styles.safe, { backgroundColor: t.bg }]}>
       <View ref={root} style={styles.column}>
         <SectionList
-          sections={sections}
+          sections={sections.map((x) => ({
+            ...x,
+            data: rowsOf(x.data, columns),
+          }))}
           ListHeaderComponent={header}
-          keyExtractor={(item) => String(item.id)}
-          contentContainerStyle={{ paddingBottom: listPadding.paddingBottom }}
+          keyExtractor={(row) => row.map((c) => c.id).join("-")}
+          contentContainerStyle={{
+            ...centred(grid),
+            paddingBottom: listPadding.paddingBottom,
+          }}
           stickySectionHeadersEnabled={false}
           refreshControl={
             <RefreshControl refreshing={refreshing} onRefresh={refresh} />
@@ -267,23 +280,33 @@ const BuyCouponsScreen = () => {
               {sectionLabel(section.title)}
             </Text>
           )}
-          renderItem={({ item }) => (
-            <View style={[styles.item, styles.pad]}>
-              <CouponCard
-                coupon={item}
-                onPress={() => openCoupon(item)}
-                action={
-                  <Button
-                    small
-                    label="Buy"
-                    loading={buying === item.id}
-                    disabled={
-                      expiryInfo(item.expiryDate).expired || buying !== null
-                    }
-                    onPress={() => buy(item)}
-                  />
-                }
-              />
+          renderItem={({ item: row }) => (
+            <View style={[styles.row, styles.pad]}>
+              {Array.from({ length: columns }, (_, i) => row[i]).map(
+                (coupon, i) => (
+                  <View key={coupon?.id ?? `gap-${i}`} style={styles.cell}>
+                    {coupon ? (
+                      <CouponCard
+                        coupon={coupon}
+                        fill={columns > 1}
+                        onPress={() => openCoupon(coupon)}
+                        action={
+                          <Button
+                            small
+                            label="Buy"
+                            loading={buying === coupon.id}
+                            disabled={
+                              expiryInfo(coupon.expiryDate).expired ||
+                              buying !== null
+                            }
+                            onPress={() => buy(coupon)}
+                          />
+                        }
+                      />
+                    ) : null}
+                  </View>
+                ),
+              )}
             </View>
           )}
           ListEmptyComponent={
@@ -328,7 +351,7 @@ const BuyCouponsScreen = () => {
 
 const styles = StyleSheet.create({
   safe: { flex: 1 },
-  column: { flex: 1, width: "100%", maxWidth: MAX_WIDTH, alignSelf: "center" },
+  column: { flex: 1 },
   pad: { marginHorizontal: space.md },
   filters: {
     paddingHorizontal: space.md,
@@ -341,7 +364,8 @@ const styles = StyleSheet.create({
     marginTop: space.md,
     marginBottom: space.sm,
   },
-  item: { marginBottom: space.sm + 2 },
+  row: { flexDirection: "row", gap: space.md, marginBottom: space.sm + 2 },
+  cell: { flex: 1 },
 });
 
 export default BuyCouponsScreen;

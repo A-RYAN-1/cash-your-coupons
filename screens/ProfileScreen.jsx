@@ -13,7 +13,7 @@ import {
   Skeleton,
   Screen,
 } from "../ui";
-import { radius, space, type, useTheme } from "../theme";
+import { centred, radius, space, type, useLayout, useTheme } from "../theme";
 
 const DETAILS = [
   ["name", "Name"],
@@ -38,6 +38,7 @@ const initialsOf = (name, email) =>
 
 const ProfileScreen = ({ navigation }) => {
   const t = useTheme();
+  const { read } = useLayout();
   const [email, setEmail] = useState("");
   const [details, setDetails] = useState(null);
   const [failed, setFailed] = useState(false);
@@ -86,7 +87,7 @@ const ProfileScreen = ({ navigation }) => {
   if (details === null) {
     return (
       <Screen title="Account">
-        <View style={{ padding: space.md, gap: space.md }}>
+        <View style={{ ...centred(read), padding: space.md, gap: space.md }}>
           <Card>
             {DETAILS.slice(0, 4).map(([key]) => (
               <View

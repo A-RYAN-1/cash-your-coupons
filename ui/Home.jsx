@@ -10,6 +10,7 @@ import {
   type,
   useCategoryColor,
   useIsDark,
+  useLayout,
   useTheme,
 } from "../theme";
 import { Icon } from "./Icon";
@@ -25,6 +26,13 @@ const barStyles = (t) => ({
     paddingBottom: space.sm,
     gap: space.sm,
   },
+  barWide: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: space.lg,
+  },
+  pillWide: { flex: 1, maxWidth: 480 },
   brand: { ...type.title, color: t.text },
   tagline: { ...type.caption, color: t.muted },
   pill: {
@@ -45,15 +53,16 @@ const barStyles = (t) => ({
 export function HomeBar({ query, onQuery }) {
   const s = useStyles(barStyles);
   const t = useTheme();
+  const { isWide } = useLayout();
   return (
-    <View style={s.bar}>
+    <View style={[s.bar, isWide && s.barWide]}>
       <View>
         <Text style={s.brand} accessibilityRole="header" aria-level={1}>
           Cash Your Coupons
         </Text>
         <Text style={s.tagline}>Buy coupons other people will not use</Text>
       </View>
-      <View style={s.pill}>
+      <View style={[s.pill, isWide && s.pillWide]}>
         <Icon name="search" tone="muted" />
         <TextInput
           accessibilityLabel="Search coupons"
@@ -184,7 +193,7 @@ const railStyles = (t) => ({
   warn: { color: t.warning },
 });
 
-// A small coupon card for a horizontal rail: brand tile, name, value and expiry. Tapping buys.
+// A small coupon card for a horizontal rail: brand tile, name, value and expiry. Tapping opens it.
 export function MiniCoupon({ coupon, onPress }) {
   const s = useStyles(railStyles);
   const expiry = expiryInfo(coupon.expiryDate);
@@ -192,7 +201,6 @@ export function MiniCoupon({ coupon, onPress }) {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${coupon.name}, ${rupees(coupon.value)}, ${expiry.label}. Buy`}
       onPress={onPress}
       style={[s.card, { backgroundColor: tint.bg, borderColor: tint.bg }]}
     >
@@ -235,6 +243,7 @@ export function Rail({ title, subtitle, coupons, onPick }) {
 
 // The loading shape of the home screen: tiles and one rail of cards.
 export function HomeSkeleton() {
+  const { isWide } = useLayout();
   return (
     <View
       accessibilityLabel="Loading"
@@ -242,16 +251,17 @@ export function HomeSkeleton() {
         paddingHorizontal: space.md,
         gap: space.md,
         paddingTop: space.sm,
+        overflow: "hidden",
       }}
     >
       <View style={{ flexDirection: "row", gap: space.md }}>
-        {Array.from({ length: 5 }, (_, i) => (
+        {Array.from({ length: isWide ? 8 : 5 }, (_, i) => (
           <Skeleton key={i} width={56} height={56} round={radius.lg} />
         ))}
       </View>
       <Skeleton width="40%" height={18} />
       <View style={{ flexDirection: "row", gap: space.sm + 2 }}>
-        {Array.from({ length: 3 }, (_, i) => (
+        {Array.from({ length: isWide ? 6 : 3 }, (_, i) => (
           <Skeleton key={i} width={168} height={140} round={radius.lg} />
         ))}
       </View>
@@ -261,12 +271,14 @@ export function HomeSkeleton() {
 
 const bannerStyles = () => ({
   row: {
+    flexGrow: 1,
     paddingHorizontal: space.md,
     gap: space.sm + 2,
     paddingTop: space.xs,
     paddingBottom: space.sm,
   },
   card: {
+    flexGrow: 1,
     width: 280,
     minHeight: 112,
     borderRadius: radius.xl,

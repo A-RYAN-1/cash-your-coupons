@@ -74,9 +74,6 @@ export function ListGroup({ title, rows }) {
             <Pressable
               key={row.label}
               accessibilityRole="button"
-              accessibilityLabel={
-                row.value ? `${row.label}, ${row.value}` : row.label
-              }
               onPress={row.onPress}
               style={style}
             >
