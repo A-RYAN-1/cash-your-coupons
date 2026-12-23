@@ -1,5 +1,5 @@
 // Creates the two public demo accounts and a catalogue of demo coupons across every category for the seller. Never deletes:
-// it adds the accounts and the coupons that are missing. Run: npm run seed
+// it adds the accounts and the coupons that are missing or have expired. Run: npm run seed
 const bcrypt = require("bcrypt");
 const pool = require("./db");
 
@@ -275,7 +275,7 @@ async function ensureUser(email, name, hash) {
     [buyerId, BUYER_COUPONS],
   ]) {
     const listed = await pool.query(
-      "SELECT name FROM coupons WHERE seller_id = $1 AND status = 'listed'",
+      "SELECT name FROM coupons WHERE seller_id = $1 AND status = 'listed' AND expiry_date > now()",
       [ownerId]
     );
     const have = new Set(listed.rows.map((row) => row.name));
