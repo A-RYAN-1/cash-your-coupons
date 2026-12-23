@@ -56,6 +56,7 @@ const MainTabs = () => {
         ),
         tabBarActiveTintColor: t.accent,
         tabBarInactiveTintColor: t.muted,
+        tabBarActiveBackgroundColor: isWide ? t.accentSoft : undefined,
         tabBarPosition: isWide ? "left" : "bottom",
         tabBarStyle: isWide
           ? {
@@ -72,7 +73,10 @@ const MainTabs = () => {
               paddingTop: space.xs + 2,
               paddingBottom: space.xs + 2,
             },
-        tabBarLabelStyle: { ...type.label, flexShrink: 0 },
+        tabBarLabelStyle: {
+          ...(isWide ? type.label : type.micro),
+          flexShrink: 0,
+        },
       })}
     >
       <Tab.Screen name="Buy" component={BuyCouponsScreen} />

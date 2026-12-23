@@ -193,7 +193,7 @@ const railStyles = (t) => ({
   warn: { color: t.warning },
 });
 
-// A small coupon card for a horizontal rail: brand tile, name, value and expiry. Tapping buys.
+// A small coupon card for a horizontal rail: brand tile, name, value and expiry. Tapping opens it.
 export function MiniCoupon({ coupon, onPress }) {
   const s = useStyles(railStyles);
   const expiry = expiryInfo(coupon.expiryDate);
@@ -201,7 +201,6 @@ export function MiniCoupon({ coupon, onPress }) {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${coupon.name}, ${rupees(coupon.value)}, ${expiry.label}. Buy`}
       onPress={onPress}
       style={[s.card, { backgroundColor: tint.bg, borderColor: tint.bg }]}
     >

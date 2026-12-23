@@ -348,6 +348,11 @@ export const rupees = (value) => `₹${Number(value).toLocaleString("en-IN")}`;
 const couponStyles = (t) => ({
   fill: { flex: 1 },
   footerFill: { marginTop: "auto" },
+  // The whole card opens the coupon through one button under the content, so Buy is not a button
+  // inside a button. Text lets taps through to it.
+  open: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0 },
+  through: { pointerEvents: "none" },
+  throughSelf: { pointerEvents: "box-none" },
   top: { flexDirection: "row", alignItems: "center", gap: space.md },
   heading: { flex: 1, gap: space.xxs },
   name: { ...type.heading, color: t.text },
@@ -409,14 +414,16 @@ export function CouponCard({ coupon, action, code, onPress, fill }) {
   const expiry = expiryInfo(coupon.expiryDate);
   const tint = useCategoryColor(coupon.category);
   return (
-    <Card
-      onPress={onPress}
-      label={
-        onPress ? `${coupon.name}, ${rupees(coupon.value)}. Open` : undefined
-      }
-      style={fill && s.fill}
-    >
-      <View style={s.top}>
+    <Card style={fill && s.fill}>
+      {onPress ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Open ${coupon.name}, ${rupees(coupon.value)}`}
+          onPress={onPress}
+          style={s.open}
+        />
+      ) : null}
+      <View style={[s.top, s.through]}>
         <Tile name={coupon.name} category={coupon.category} />
         <View style={s.heading}>
           <Text style={s.name}>{coupon.name}</Text>
@@ -429,12 +436,12 @@ export function CouponCard({ coupon, action, code, onPress, fill }) {
         <Text style={s.value}>{rupees(coupon.value)}</Text>
       </View>
       {coupon.details ? (
-        <Text style={s.details} numberOfLines={3}>
+        <Text style={[s.details, s.through]} numberOfLines={3}>
           {coupon.details}
         </Text>
       ) : null}
-      <View style={[s.footer, fill && s.footerFill]}>
-        <View style={s.tags}>
+      <View style={[s.footer, fill && s.footerFill, s.throughSelf]}>
+        <View style={[s.tags, s.through]}>
           <Pill label={expiry.label} tone={expiry.tone} />
           {coupon.hasCode ? <Pill label="Voucher code included" /> : null}
         </View>

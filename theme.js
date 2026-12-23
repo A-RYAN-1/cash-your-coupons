@@ -152,7 +152,7 @@ export const bannerColors = {
   light: [
     { bg: "#176B45", fg: "#FFFFFF", sub: "#CFE8DA" },
     { bg: "#1D5CA8", fg: "#FFFFFF", sub: "#CFE0F5" },
-    { bg: "#B4500A", fg: "#FFFFFF", sub: "#FBE0CB" },
+    { bg: "#B4500A", fg: "#FFFFFF", sub: "#FFF3EA" },
   ],
   dark: [
     { bg: "#1F5E40", fg: "#ECFBF3", sub: "#A9D9C0" },

@@ -33,7 +33,7 @@ export function Tile({ name, category, size = "md", onTint }) {
   const surface = useTheme().surface;
   return (
     <View
-      accessible={false}
+      aria-hidden
       style={{
         width: side,
         height: side,
