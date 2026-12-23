@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Animated, View } from "react-native";
-import { motion, radius, space, useTheme } from "../theme";
+import { centred, motion, radius, space, useLayout, useTheme } from "../theme";
 import { useNativeDriver, useReduceMotion } from "./motion";
 
 // A grey block that pulses while content loads (pattern B31). Still when reduced motion is on.
@@ -93,8 +93,9 @@ export function CouponCardSkeleton() {
 }
 
 export function ListSkeleton({ count = 4 }) {
+  const { read } = useLayout();
   return (
-    <View style={{ padding: space.md, gap: space.md }}>
+    <View style={{ ...centred(read), padding: space.md, gap: space.md }}>
       {Array.from({ length: count }, (_, i) => (
         <CouponCardSkeleton key={i} />
       ))}

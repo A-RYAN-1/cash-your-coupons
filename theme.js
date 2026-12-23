@@ -1,5 +1,5 @@
 // Design tokens: every colour, spacing step and radius in the app comes from this file.
-import { useColorScheme } from "react-native";
+import { useColorScheme, useWindowDimensions } from "react-native";
 
 const light = {
   bg: "#F6F5F2",
@@ -166,9 +166,32 @@ export const useCategoryColor = (name) => {
   return table[name] ?? table.Others;
 };
 
-// Phone-width column. Wider windows show it centred, never stretched (pattern B25).
+// Phone-width column, also the width of sheets and toasts.
 export const MAX_WIDTH = 480;
+// Wide windows (pattern B25): the tabs become a sidebar, coupons a grid up to `grid` wide, and forms
+// and order history stay in a `read` column so lines do not stretch.
 export const WIDE_BREAKPOINT = 768;
+export const wide = { sidebar: 200, grid: 1120, read: 640, card: 320 };
+
+export const useLayout = () => {
+  const { width } = useWindowDimensions();
+  if (width < WIDE_BREAKPOINT)
+    return { isWide: false, columns: 1, grid: MAX_WIDTH, read: MAX_WIDTH };
+  const room = Math.min(width - wide.sidebar, wide.grid);
+  return {
+    isWide: true,
+    columns: Math.max(1, Math.floor(room / wide.card)),
+    grid: wide.grid,
+    read: wide.read,
+  };
+};
+
+// Centres content at a maximum width while its scroll view keeps the full window width.
+export const centred = (maxWidth) => ({
+  width: "100%",
+  maxWidth,
+  alignSelf: "center",
+});
 
 export const useIsDark = () => useColorScheme() === "dark";
 export const useTheme = () => (useColorScheme() === "dark" ? dark : light);

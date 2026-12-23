@@ -19,12 +19,14 @@ import {
   MAX_WIDTH,
   TAB_BAR,
   TARGET,
+  centred,
   elevation,
   motion,
   radius,
   space,
   type,
   useCategoryColor,
+  useLayout,
   useTheme,
 } from "../theme";
 import { Icon } from "./Icon";
@@ -34,7 +36,7 @@ import { useStyles } from "./useStyles";
 
 const screenStyles = (t) => ({
   safe: { flex: 1, backgroundColor: t.bg },
-  column: { flex: 1, width: "100%", maxWidth: MAX_WIDTH, alignSelf: "center" },
+  column: { flex: 1 },
   header: {
     flexDirection: "row",
     alignItems: "flex-end",
@@ -59,12 +61,13 @@ export function useInertWhenBlurred(ref) {
 
 export function Screen({ title, subtitle, action, children }) {
   const s = useStyles(screenStyles);
+  const { read } = useLayout();
   const root = useRef(null);
   useInertWhenBlurred(root);
   return (
     <SafeAreaView style={s.safe} edges={["top"]}>
       <View ref={root} style={s.column}>
-        <View style={s.header}>
+        <View style={[s.header, centred(read)]}>
           <View>
             <Text style={s.title} accessibilityRole="header">
               {title}
@@ -81,9 +84,11 @@ export function Screen({ title, subtitle, action, children }) {
 
 // A scrolling form or page body with the standard padding.
 export function Page({ children, ...props }) {
+  const { read } = useLayout();
   return (
     <ScrollView
       contentContainerStyle={{
+        ...centred(read),
         padding: space.md,
         paddingBottom: space.xl,
         gap: space.md,
@@ -341,6 +346,8 @@ export function expiryInfo(expiryDate) {
 export const rupees = (value) => `₹${Number(value).toLocaleString("en-IN")}`;
 
 const couponStyles = (t) => ({
+  fill: { flex: 1 },
+  footerFill: { marginTop: "auto" },
   top: { flexDirection: "row", alignItems: "center", gap: space.md },
   heading: { flex: 1, gap: space.xxs },
   name: { ...type.heading, color: t.text },
@@ -396,7 +403,8 @@ export function CodeBox({ label, code }) {
 }
 
 // Brand tile, name and category on the left, face value on the right, expiry badge and action below (pattern B2).
-export function CouponCard({ coupon, action, code, onPress }) {
+// `fill` stretches the card to its grid row and keeps the action at the bottom.
+export function CouponCard({ coupon, action, code, onPress, fill }) {
   const s = useStyles(couponStyles);
   const expiry = expiryInfo(coupon.expiryDate);
   const tint = useCategoryColor(coupon.category);
@@ -406,6 +414,7 @@ export function CouponCard({ coupon, action, code, onPress }) {
       label={
         onPress ? `${coupon.name}, ${rupees(coupon.value)}. Open` : undefined
       }
+      style={fill && s.fill}
     >
       <View style={s.top}>
         <Tile name={coupon.name} category={coupon.category} />
@@ -424,7 +433,7 @@ export function CouponCard({ coupon, action, code, onPress }) {
           {coupon.details}
         </Text>
       ) : null}
-      <View style={s.footer}>
+      <View style={[s.footer, fill && s.footerFill]}>
         <View style={s.tags}>
           <Pill label={expiry.label} tone={expiry.tone} />
           {coupon.hasCode ? <Pill label="Voucher code included" /> : null}
@@ -605,7 +614,7 @@ const toastStyles = (t) => ({
     right: space.md,
     bottom: TAB_BAR + space.md,
     maxWidth: MAX_WIDTH - 2 * space.md,
-    alignSelf: "center",
+    marginHorizontal: "auto",
     flexDirection: "row",
     alignItems: "center",
     gap: space.sm + 2,

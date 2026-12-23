@@ -20,17 +20,19 @@ import {
   rupees,
 } from "../ui";
 import {
-  MAX_WIDTH,
+  centred,
   radius,
   space,
   type,
   useCategoryColor,
+  useLayout,
   useTheme,
 } from "../theme";
 
 // One coupon in full: hero, terms that open and close, similar coupons, and a Buy bar that stays in view (patterns B7, B9).
 const CouponDetailScreen = ({ route, navigation }) => {
   const t = useTheme();
+  const { isWide, grid } = useLayout();
   const { coupon } = route.params;
   const tint = useCategoryColor(coupon.category);
   const expiry = expiryInfo(coupon.expiryDate);
@@ -68,68 +70,106 @@ const CouponDetailScreen = ({ route, navigation }) => {
 
   const goTo = (other) => navigation.replace("CouponDetail", { coupon: other });
 
+  const payBar = (
+    <View
+      style={[
+        styles.bar,
+        isWide ? styles.barWide : centred(grid),
+        { backgroundColor: t.surface, borderColor: t.border },
+      ]}
+    >
+      <View>
+        <Text style={[type.caption, { color: t.muted }]}>You pay</Text>
+        <Text style={[type.title, { color: t.text }]}>
+          {rupees(coupon.value)}
+        </Text>
+      </View>
+      <View style={styles.buy}>
+        <Button
+          label="Buy now"
+          loading={buying}
+          disabled={expiry.expired || buying}
+          onPress={buy}
+        />
+      </View>
+    </View>
+  );
+
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: t.bg }]}>
       <View style={styles.column}>
-        <ScrollView contentContainerStyle={styles.body}>
-          <View style={[styles.hero, { backgroundColor: tint.bg }]}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Back"
-              hitSlop={space.sm}
-              onPress={() => navigation.goBack()}
-              style={[styles.back, { backgroundColor: t.surface }]}
+        <ScrollView contentContainerStyle={[styles.body, centred(grid)]}>
+          <View style={isWide && styles.split}>
+            <View
+              style={[
+                styles.hero,
+                isWide && styles.heroWide,
+                { backgroundColor: tint.bg },
+              ]}
             >
-              <Icon name="arrow-back" />
-            </Pressable>
-            <Tile
-              name={coupon.name}
-              category={coupon.category}
-              size="lg"
-              onTint
-            />
-            <Text
-              style={[type.title, { color: t.text }]}
-              accessibilityRole="header"
-            >
-              {coupon.name}
-            </Text>
-            {coupon.category ? (
-              <Text style={[type.label, { color: tint.fg }]}>
-                {coupon.category}
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Back"
+                hitSlop={space.sm}
+                onPress={() => navigation.goBack()}
+                style={[styles.back, { backgroundColor: t.surface }]}
+              >
+                <Icon name="arrow-back" />
+              </Pressable>
+              <Tile
+                name={coupon.name}
+                category={coupon.category}
+                size="lg"
+                onTint
+              />
+              <Text
+                style={[type.title, { color: t.text }]}
+                accessibilityRole="header"
+              >
+                {coupon.name}
               </Text>
-            ) : null}
-            <Text style={[styles.value, { color: tint.fg }]}>
-              {rupees(coupon.value)}
-            </Text>
-            <View style={styles.tags}>
-              <Pill label={expiry.label} tone={expiry.tone} />
-              {coupon.hasCode ? <Pill label="Voucher code included" /> : null}
+              {coupon.category ? (
+                <Text style={[type.label, { color: tint.fg }]}>
+                  {coupon.category}
+                </Text>
+              ) : null}
+              <Text style={[styles.value, { color: tint.fg }]}>
+                {rupees(coupon.value)}
+              </Text>
+              <View style={styles.tags}>
+                <Pill label={expiry.label} tone={expiry.tone} />
+                {coupon.hasCode ? <Pill label="Voucher code included" /> : null}
+              </View>
             </View>
-          </View>
-
-          <View
-            style={[
-              styles.section,
-              { borderColor: t.border, backgroundColor: t.surface },
-            ]}
-          >
-            <Pressable
-              accessibilityRole="button"
-              accessibilityState={{ expanded: open }}
-              onPress={() => setOpen(!open)}
-              style={styles.row}
-            >
-              <Text style={[type.heading, { color: t.text }]}>
-                About this coupon
-              </Text>
-              <Icon name={open ? "chevron-up" : "chevron-down"} tone="muted" />
-            </Pressable>
-            {open ? (
-              <Text style={[type.body, { color: t.muted }]}>
-                {coupon.details || "The seller did not add terms."}
-              </Text>
-            ) : null}
+            <View style={isWide && styles.aside}>
+              {isWide ? payBar : null}
+              <View
+                style={[
+                  styles.section,
+                  { borderColor: t.border, backgroundColor: t.surface },
+                ]}
+              >
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityState={{ expanded: open }}
+                  onPress={() => setOpen(!open)}
+                  style={styles.row}
+                >
+                  <Text style={[type.heading, { color: t.text }]}>
+                    About this coupon
+                  </Text>
+                  <Icon
+                    name={open ? "chevron-up" : "chevron-down"}
+                    tone="muted"
+                  />
+                </Pressable>
+                {open ? (
+                  <Text style={[type.body, { color: t.muted }]}>
+                    {coupon.details || "The seller did not add terms."}
+                  </Text>
+                ) : null}
+              </View>
+            </View>
           </View>
 
           {similar === null ? (
@@ -149,27 +189,7 @@ const CouponDetailScreen = ({ route, navigation }) => {
           )}
         </ScrollView>
 
-        <View
-          style={[
-            styles.bar,
-            { backgroundColor: t.surface, borderTopColor: t.border },
-          ]}
-        >
-          <View>
-            <Text style={[type.caption, { color: t.muted }]}>You pay</Text>
-            <Text style={[type.title, { color: t.text }]}>
-              {rupees(coupon.value)}
-            </Text>
-          </View>
-          <View style={styles.buy}>
-            <Button
-              label="Buy now"
-              loading={buying}
-              disabled={expiry.expired || buying}
-              onPress={buy}
-            />
-          </View>
-        </View>
+        {isWide ? null : payBar}
       </View>
     </SafeAreaView>
   );
@@ -177,7 +197,7 @@ const CouponDetailScreen = ({ route, navigation }) => {
 
 const styles = StyleSheet.create({
   safe: { flex: 1 },
-  column: { flex: 1, width: "100%", maxWidth: MAX_WIDTH, alignSelf: "center" },
+  column: { flex: 1 },
   body: { paddingBottom: space.lg },
   hero: {
     alignItems: "center",
@@ -224,6 +244,15 @@ const styles = StyleSheet.create({
     gap: space.md,
     padding: space.md,
     borderTopWidth: 1,
+  },
+  // Wide window: the coupon on the left, price and terms beside it.
+  split: { flexDirection: "row", paddingTop: space.md, paddingLeft: space.md },
+  heroWide: { flex: 3, justifyContent: "center", borderRadius: radius.xl },
+  aside: { flex: 2 },
+  barWide: {
+    marginHorizontal: space.md,
+    borderWidth: 1,
+    borderRadius: radius.lg,
   },
   buy: { flex: 1, maxWidth: 220 },
 });
