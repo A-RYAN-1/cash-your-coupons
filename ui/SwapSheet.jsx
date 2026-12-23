@@ -60,7 +60,6 @@ export function SwapSheet({ target, mine, busy, onPick, onClose }) {
             return (
               <Card
                 key={own.id}
-                label={`Offer ${own.name} ${gap.label} ${rupees(own.value)}`}
                 onPress={busy ? undefined : () => onPick(own)}
               >
                 <View style={s.row}>
