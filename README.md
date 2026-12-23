@@ -29,11 +29,11 @@
 
 <p align="center">
   <a href="https://cash-your-coupons.vercel.app">
-    <img src="docs/images/buy.png" width="30%" alt="The Buy screen: coupons grouped by expiry, each with its price and a Buy button">
+    <img src="docs/images/buy.png" width="90%" alt="The Buy screen on a desktop: a sidebar with Buy, Sell, Exchange, Orders and Account, a search field, category tiles and rails of coupons expiring soon and of the biggest value">
   </a>
 </p>
 
-<p align="center"><sub>Last updated: 2026-12-06 &middot; Live on free tiers (Vercel for the web build, Render for the API, Neon for Postgres); also runs in Expo Go</sub></p>
+<p align="center"><sub>Last updated: 2026-12-23 &middot; Live on free tiers (Vercel for the web build, Render for the API, Neon for Postgres); also runs in Expo Go</sub></p>
 
 ---
 
@@ -72,7 +72,7 @@ It is a shared demo: anyone can sign in, and a purchase removes that coupon for 
 demo data is reset (see [Run it locally](#run-it-locally), `npm run seed` in `server/`). The first request after the API has been idle can take about a minute, because the free Render plan sleeps. Things to try
 in the first two minutes:
 
-1. On **Buy**, see five coupons from a demo seller grouped by how soon they expire, and use the search box and the filter.
+1. On **Buy**, see the demo seller's coupons in rails (expiring soon, biggest value, just listed) with the full list below, and use the search box and the filter.
 2. Press **Buy** on one: the purchase is recorded and the coupon leaves the list. A listing tagged "Voucher code included" hides its code until you buy it.
 3. Open **Orders**, then **Bought**: the coupon you bought and, if the seller added one, its voucher code.
 4. Open **Sell** and step through the form (name and category, then price and expiry as DD-MM-YYYY, then details, an optional voucher code that buyers see only after paying, and a preview card). Stop before List coupon if you do not want to add a row for everyone.
@@ -81,7 +81,7 @@ in the first two minutes:
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/images/buy.png" alt="Buy screen with coupons grouped by expiry"><p align="center"><sub>Buy: listings sorted by soonest expiry; a tag shows a voucher code is included, never the code (<a href="#how-it-works">how a purchase works</a>)</sub></p></td>
+    <td width="50%"><img src="docs/images/detail.png" alt="Coupon page on a desktop: the coupon on the left, the price with Buy now and the terms on the right, more coupons in the same category below"><p align="center"><sub>Coupon page: price, Buy and terms sit beside the coupon; a tag shows a voucher code is included, never the code (<a href="#how-it-works">how a purchase works</a>)</sub></p></td>
     <td width="50%"><img src="docs/images/sell.png" alt="Sell, step 3 of 3 (Review): details, an optional voucher code and a preview card showing how buyers will see the Swiggy coupon"><p align="center"><sub>Sell, step 3: a three-step form (Coupon, Price, Review) ends with a preview of the card buyers will see; an optional voucher code is shown to buyers only after they pay (<a href="#features">features</a>)</sub></p></td>
   </tr>
   <tr>
@@ -94,14 +94,15 @@ in the first two minutes:
   </tr>
   <tr>
     <td width="50%"><img src="docs/images/reset.png" alt="Reset your password: email, the code from the email and a new password"><p align="center"><sub>Reset: a forgotten password is changed with a code mailed to the account (<a href="#features">features</a>)</sub></p></td>
-    <td width="50%"></td>
+    <td width="50%" align="center"><img src="docs/images/buy-phone.png" width="50%" alt="The Buy screen at phone width, with the five tabs in a bar at the bottom"><p align="center"><sub>The same Buy screen at phone width: the sidebar becomes a bottom bar</sub></p></td>
   </tr>
 </table>
 
-<p align="center"><sub>Screenshots are of the web build running the production code against the demo accounts.</sub></p>
+<p align="center"><sub>Screenshots are of the live site on 2026-12-23, signed in with the demo buyer account, at 1440 px wide (the phone picture at 390 px).</sub></p>
 
 ## Features
 
+- **Phone and desktop layouts**: from 768 px wide the tabs become a sidebar and the full coupon list a grid of up to three columns, and the coupon page puts price, Buy and terms beside the coupon. Forms and history stay in a 640 px column. Phones keep the bottom bar.
 - **Email and password accounts**: sign up and sign in; passwords are hashed with bcrypt and the login is a signed token: the phone app keeps it in AsyncStorage, the web build holds it in an httpOnly, Secure, SameSite=Strict cookie that scripts cannot read, so a reload stays signed in. A password reset ends every login issued before it. **Forgot your password** mails an 8-character code (30 minutes, one use, locked after 5 wrong guesses, 3 mails an hour per account) that sets a new password.
 - **Sell**: list a coupon in three steps (Coupon, Price, Review) with a brand tile that updates as you type and, on the last step, a preview of the card buyers will see.
   - Categories are chips: Food, Clothes, Travel and others. "Suggest category" fills the chip from the name and details (a naive Bayes classifier in the API); the seller can change it, and nothing is saved until the coupon is listed. When the coupon is listed the API records whether the seller kept the suggestion or changed it, and `GET /coupons/suggestions/summary` shows the kept rate and the recent changes (names and categories only, never the seller).
@@ -322,7 +323,7 @@ compute-hours a month, far above a demo.
 - Money is not handled: a purchase marks the coupon sold, with no payment.
 - `npm audit` reports high-severity findings in transitive dependencies of Expo for the app (the API is clean); not fixed yet.
 - The category suggestion is small: 96 hand-written training coupons and a 48-coupon test set written by one person, so 60.4% is a measure on that set, not on real listings, and a brand outside its vocabulary falls back to "Others". It suggests a category only; the app has one price field set by the seller, and there is no sales data to learn a price from. Kept or changed is now logged per listing, but the log starts empty on 2026-11-15, so no accuracy on real listings is claimed yet; the training set is not retrained from it automatically.
-- On a wide screen the web build is one centred column about 480 px wide (the screenshots above show it); a desktop layout with a side bar and a grid has not been built.
+- The wide layout was checked in Chromium only, at 1440, 820 and 390 px. On the live site on 2026-12-23 seven screens at 1440 and 390 px had no sideways scrolling and no axe findings (WCAG 2.1 A and AA).
 - No screen tests; two lint hook-dependency warnings. Axe on the live web build after a tab switch: 0 serious or critical on 2026-11-30 (a tab that is not in focus is inert; it was `aria-hidden-focus`, 1 serious, until then).
 
 **Planned**
