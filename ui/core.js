@@ -156,7 +156,7 @@ export function Button({
         disabled: Boolean(inactive),
         busy: Boolean(loading),
       }}
-      aria-disabled={Boolean(inactive)}
+      disabled={Boolean(inactive)}
       onPress={inactive ? undefined : onPress}
       hitSlop={small ? space.xs : 0}
       {...(inactive ? {} : press.handlers)}
