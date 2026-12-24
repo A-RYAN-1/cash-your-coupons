@@ -276,6 +276,7 @@ test("buy: records the purchase, hides the listing, and cannot be repeated", asy
     "couponName",
     "couponValue",
     "id",
+    "myRating",
     "soldAt",
   ]);
   const buyerSales = await request(app).get("/sales").set(auth(buyer)).expect(200);
