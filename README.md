@@ -118,6 +118,7 @@ in the first two minutes:
   - After an accepted swap each side sees the voucher code of the coupon they received, on the accepted offer. A pending, declined or cancelled offer shows no code.
   - Rules: you can only offer a coupon you listed, never ask for your own, and there is one pending offer per pair.
 - **Orders**: your deals as history cards with a brand tile, date, value and a status pill: Bought (with the voucher code), Selling (each listing can be withdrawn after a confirmation), Sold (from `GET /sales`, which never names the buyer or returns the code) and Offers (swaps with Accept, Decline or Cancel). Loading, empty and error states are shown for each.
+- **Ratings**: after a purchase or an accepted swap each side can rate the other once, 1 to 5 stars with an optional note (`POST /ratings`). Listings show the seller's average, how many ratings it rests on and the number of finished deals; the coupon page adds the latest notes, without names. Averages are computed in SQL from the ratings, never stored.
 - **Account**: a profile header, your details as grouped rows (a tap opens an edit sheet), shortcuts to Orders and Sell, and a Sign out row.
 
 ## Why it exists
@@ -320,6 +321,7 @@ compute-hours a month, far above a demo.
 
 - There is no email check at sign-up. On the live web build the token is not readable by script: on 2026-12-06 a browser login left localStorage and `document.cookie` empty, the cookie was httpOnly, Secure and SameSite=Strict, and a reload stayed signed in. The phone app and a local web run still keep the token in app storage. A password reset ends logins issued before it (covered by a server test; not tried against the live mail flow). The reset mail is sent through Brevo only when `BREVO_API_KEY` and `MAIL_FROM` are set; on 2026-11-21 the live API sent a reset mail to a Gmail inbox and the code changed a password once (a second use was refused). The sender is a gmail.com address, which Brevo flags for DKIM and DMARC, so delivery to other providers is untested and may land in spam.
 - The voucher code is stored as plain text in the database and shown to the buyer as typed; the app does not check that a code is valid with the brand, so a buyer relies on the seller. There is no dispute or refund flow.
+- A rating needs a finished deal, but no money changes hands here, so two accounts of one person could still trade and rate each other. Ratings cannot be edited or reported yet.
 - Money is not handled: a purchase marks the coupon sold, with no payment.
 - `npm audit` reports high-severity findings in transitive dependencies of Expo for the app (the API is clean); not fixed yet.
 - The category suggestion is small: 96 hand-written training coupons and a 48-coupon test set written by one person, so 60.4% is a measure on that set, not on real listings, and a brand outside its vocabulary falls back to "Others". It suggests a category only; the app has one price field set by the seller, and there is no sales data to learn a price from. Kept or changed is now logged per listing, but the log starts empty on 2026-11-15, so no accuracy on real listings is claimed yet; the training set is not retrained from it automatically.
@@ -338,6 +340,7 @@ compute-hours a month, far above a demo.
 - [x] Log whether the seller kept or changed the suggested category, with a rate-limited review endpoint (2026-11-15).
 - [x] Password reset by an emailed code (2026-11-20).
 - [x] An httpOnly session cookie for the web build through a same-origin proxy, and ending sessions on reset (2026-12-06).
+- [x] Buyer and seller ratings after a deal (2026-12-24).
 
 ## Credits
 

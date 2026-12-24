@@ -19,6 +19,8 @@ import {
   ListSkeleton,
   OrderCard,
   Page,
+  Pill,
+  RatingSheet,
   Screen,
   Segmented,
 } from "../ui";
@@ -32,8 +34,22 @@ const STATUS_LABEL = {
 };
 const STATUS_TONE = { pending: "warn", accepted: "good", declined: "bad" };
 
+// Rate the other side of a finished deal, or what was already given.
+const RateAction = ({ given, who, onPress }) =>
+  given ? (
+    <Pill label={`You rated ${given} of 5`} />
+  ) : (
+    <Button
+      small
+      variant="secondary"
+      icon="star-outline"
+      label={`Rate ${who}`}
+      onPress={onPress}
+    />
+  );
+
 // One exchange offer, worded from the viewer's side, with the actions that side may take.
-const OfferCard = ({ offer, onAnswer }) => {
+const OfferCard = ({ offer, onAnswer, onRate }) => {
   const sent = offer.role === "offered";
   const give = sent ? offer.offered : offer.requested;
   const get = sent ? offer.requested : offer.offered;
@@ -92,7 +108,23 @@ const OfferCard = ({ offer, onAnswer }) => {
       date={offer.createdAt}
       status={STATUS_LABEL[offer.status]}
       tone={STATUS_TONE[offer.status]}
-      action={pendingActions}
+      action={
+        offer.status === "accepted" ? (
+          <RateAction
+            given={offer.myRating}
+            who="swap"
+            onPress={() =>
+              onRate({
+                deal: { exchangeId: offer.id },
+                who: "other person",
+                name: get.name,
+              })
+            }
+          />
+        ) : (
+          pendingActions
+        )
+      }
       code={code}
       note={note}
     />
@@ -108,6 +140,7 @@ const OrdersScreen = () => {
   const [offers, setOffers] = useState([]);
   const [tab, setTab] = useState("bought");
   const [refreshing, setRefreshing] = useState(false);
+  const [rating, setRating] = useState(null);
 
   const load = useCallback(async () => {
     try {
@@ -226,6 +259,19 @@ const OrdersScreen = () => {
                 date={purchase.createdAt}
                 status="Paid"
                 tone="good"
+                action={
+                  <RateAction
+                    given={purchase.myRating}
+                    who="seller"
+                    onPress={() =>
+                      setRating({
+                        deal: { purchaseId: purchase.id },
+                        who: "seller",
+                        name: purchase.couponName,
+                      })
+                    }
+                  />
+                }
                 code={
                   purchase.voucherCode
                     ? { label: "Voucher code", value: purchase.voucherCode }
@@ -286,6 +332,19 @@ const OrdersScreen = () => {
                 date={sale.soldAt}
                 status="Sold"
                 tone="good"
+                action={
+                  <RateAction
+                    given={sale.myRating}
+                    who="buyer"
+                    onPress={() =>
+                      setRating({
+                        deal: { purchaseId: sale.id },
+                        who: "buyer",
+                        name: sale.couponName,
+                      })
+                    }
+                  />
+                }
               />
             ))
           )
@@ -296,10 +355,24 @@ const OrdersScreen = () => {
           />
         ) : (
           offers.map((offer) => (
-            <OfferCard key={offer.id} offer={offer} onAnswer={answer} />
+            <OfferCard
+              key={offer.id}
+              offer={offer}
+              onAnswer={answer}
+              onRate={setRating}
+            />
           ))
         )}
       </Page>
+      <RatingSheet
+        key={rating ? Object.values(rating.deal)[0] : "closed"}
+        target={rating}
+        onClose={() => setRating(null)}
+        onDone={() => {
+          setRating(null);
+          load();
+        }}
+      />
     </Screen>
   );
 };

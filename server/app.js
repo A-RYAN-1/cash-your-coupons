@@ -17,6 +17,7 @@ const {
 const logger = require("./logger");
 const { suggest } = require("./suggest");
 const { registerExchangeRoutes, cancelOffersOn } = require("./exchanges");
+const { registerRatingRoutes, trustColumns, toTrust } = require("./ratings");
 const { registerRecoveryRoutes } = require("./recovery");
 const { createMailer } = require("./mailer");
 
@@ -45,6 +46,7 @@ const toPurchase = (row) => ({
   couponValue: row.coupon_value,
   voucherCode: row.voucher_code,
   createdAt: row.created_at,
+  myRating: row.my_stars ?? null,
 });
 
 function createApp({
@@ -257,12 +259,20 @@ function createApp({
     const match = filters.length > 0 ? `AND (${filters.join(" OR ")})` : "";
     try {
       const result = await pool.query(
-        `SELECT ${COUPON_COLUMNS} FROM coupons
-         WHERE status = 'listed' AND seller_id <> $1 AND expiry_date > now() ${match}
-         ORDER BY expiry_date ASC, id ASC LIMIT 200`,
+        `WITH page AS (
+           SELECT ${COUPON_COLUMNS} FROM coupons
+           WHERE status = 'listed' AND seller_id <> $1 AND expiry_date > now() ${match}
+           ORDER BY expiry_date ASC, id ASC LIMIT 200
+         ), trust AS (
+           SELECT s.seller_id, ${trustColumns("s.seller_id")}
+           FROM (SELECT DISTINCT seller_id FROM page) s
+         )
+         SELECT page.*, trust.rating, trust.ratings, trust.deals
+         FROM page JOIN trust USING (seller_id)
+         ORDER BY page.expiry_date ASC, page.id ASC`,
         params
       );
-      res.json(result.rows.map(toCoupon));
+      res.json(result.rows.map((row) => ({ ...toCoupon(row), seller: toTrust(row) })));
     } catch (err) {
       return serverError(req, res, err, "list coupons failed");
     }
@@ -437,8 +447,10 @@ function createApp({
   app.get("/purchases", authenticate, async (req, res) => {
     try {
       const result = await pool.query(
-        `SELECT p.id, p.coupon_id, p.coupon_name, p.coupon_value, p.created_at, c.voucher_code
+        `SELECT p.id, p.coupon_id, p.coupon_name, p.coupon_value, p.created_at, c.voucher_code,
+                r.stars AS my_stars
          FROM purchases p JOIN coupons c ON c.id = p.coupon_id
+         LEFT JOIN ratings r ON r.purchase_id = p.id AND r.rater_id = $1
          WHERE p.buyer_id = $1 ORDER BY p.created_at DESC, p.id ASC`,
         [req.user.id]
       );
@@ -453,8 +465,9 @@ function createApp({
   app.get("/sales", authenticate, async (req, res) => {
     try {
       const result = await pool.query(
-        `SELECT id, coupon_id, coupon_name, coupon_value, created_at FROM purchases
-         WHERE seller_id = $1 ORDER BY created_at DESC, id ASC`,
+        `SELECT p.id, p.coupon_id, p.coupon_name, p.coupon_value, p.created_at, r.stars AS my_stars
+         FROM purchases p LEFT JOIN ratings r ON r.purchase_id = p.id AND r.rater_id = $1
+         WHERE p.seller_id = $1 ORDER BY p.created_at DESC, p.id ASC`,
         [req.user.id]
       );
       res.json(
@@ -464,6 +477,7 @@ function createApp({
           couponName: row.coupon_name,
           couponValue: row.coupon_value,
           soldAt: row.created_at,
+          myRating: row.my_stars,
         }))
       );
     } catch (err) {
@@ -472,6 +486,7 @@ function createApp({
   });
 
   registerExchangeRoutes(app, { authenticate, fail, serverError });
+  registerRatingRoutes(app, { authenticate, fail, serverError });
   registerRecoveryRoutes(app, { mailer, authRateLimit, fail, serverError });
 
   app.use((req, res) => fail(res, 404, "Not found"));
