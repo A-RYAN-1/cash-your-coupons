@@ -33,7 +33,7 @@
   </a>
 </p>
 
-<p align="center"><sub>Last updated: 2026-12-23 &middot; Live on free tiers (Vercel for the web build, Render for the API, Neon for Postgres); also runs in Expo Go</sub></p>
+<p align="center"><sub>Last updated: 2026-12-24 &middot; Live on free tiers (Vercel for the web build, Render for the API, Neon for Postgres); also runs in Expo Go</sub></p>
 
 ---
 
@@ -77,16 +77,17 @@ in the first two minutes:
 3. Open **Orders**, then **Bought**: the coupon you bought and, if the seller added one, its voucher code.
 4. Open **Sell** and step through the form (name and category, then price and expiry as DD-MM-YYYY, then details, an optional voucher code that buyers see only after paying, and a preview card). Stop before List coupon if you do not want to add a row for everyone.
 5. Open **Exchange**, enter a category such as Food or a price, and search other users' coupons. Press **Offer a swap** on a match: a sheet lists your own coupons with how their value compares; pick one.
-6. Sign in as the other demo account, open **Orders**, then **Offers**, and accept or decline the swap.
+6. In **Orders**, press **Rate seller** on a purchase to see the rating sheet. A sent rating cannot be changed.
+7. Sign in as the other demo account, open **Orders**, then **Offers**, and accept or decline the swap.
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/images/detail.png" alt="Coupon page on a desktop: the coupon on the left, the price with Buy now and the terms on the right, more coupons in the same category below"><p align="center"><sub>Coupon page: price, Buy and terms sit beside the coupon; a tag shows a voucher code is included, never the code (<a href="#how-it-works">how a purchase works</a>)</sub></p></td>
+    <td width="50%"><img src="docs/images/detail.png" alt="Coupon page on a desktop: the coupon on the left, the price with Buy now, the terms and the seller's rating on the right, more coupons in the same category below"><p align="center"><sub>Coupon page: price, Buy, terms and the seller's ratings sit beside the coupon; a tag shows a voucher code is included, never the code (<a href="#how-it-works">how a purchase works</a>)</sub></p></td>
     <td width="50%"><img src="docs/images/sell.png" alt="Sell, step 3 of 3 (Review): details, an optional voucher code and a preview card showing how buyers will see the Swiggy coupon"><p align="center"><sub>Sell, step 3: a three-step form (Coupon, Price, Review) ends with a preview of the card buyers will see; an optional voucher code is shown to buyers only after they pay (<a href="#features">features</a>)</sub></p></td>
   </tr>
   <tr>
     <td width="50%"><img src="docs/images/exchange.png" alt="Exchange: three matches for a price of 300 and the Offer a swap sheet showing the coupon you get and your own coupon as a card with a value-gap pill"><p align="center"><sub>Exchange: the swap sheet shows the coupon you get on top and your coupons below, each with how much less or more it is worth (<a href="#features">features</a>)</sub></p></td>
-    <td width="50%"><img src="docs/images/orders.png" alt="Orders, Bought tab: purchases as history cards with a Paid status, two with their voucher codes and two whose seller added no code"><p align="center"><sub>Orders, Bought: the voucher code is revealed after purchase (<a href="#features">features</a>)</sub></p></td>
+    <td width="50%"><img src="docs/images/orders.png" alt="Orders, Bought tab: purchases as history cards with a Paid status, some with a voucher code, one already rated and the others with a Rate seller button"><p align="center"><sub>Orders, Bought: the voucher code is revealed after purchase (<a href="#features">features</a>)</sub></p></td>
   </tr>
   <tr>
     <td width="50%"><img src="docs/images/offers.png" alt="Orders, Offers tab: a declined and a swapped offer as history cards"><p align="center"><sub>Offers: the owner accepts or declines a swap (<a href="#features">features</a>)</sub></p></td>
@@ -96,9 +97,13 @@ in the first two minutes:
     <td width="50%"><img src="docs/images/reset.png" alt="Reset your password: email, the code from the email and a new password"><p align="center"><sub>Reset: a forgotten password is changed with a code mailed to the account (<a href="#features">features</a>)</sub></p></td>
     <td width="50%" align="center"><img src="docs/images/buy-phone.png" width="50%" alt="The Buy screen at phone width, with the five tabs in a bar at the bottom"><p align="center"><sub>The same Buy screen at phone width: the sidebar becomes a bottom bar</sub></p></td>
   </tr>
+  <tr>
+    <td width="50%"><img src="docs/images/ratings.png" alt="Coupon list: every card shows the seller's average rating, the number of ratings and the number of finished deals"><p align="center"><sub>Listings show the seller's average, the ratings behind it and the finished deals (<a href="#features">features</a>)</sub></p></td>
+    <td width="50%"><img src="docs/images/rate.png" alt="Rate the seller sheet with four of five stars chosen, an optional note and Send rating"><p align="center"><sub>Rating a deal: stars and an optional note, once per deal (<a href="#features">features</a>)</sub></p></td>
+  </tr>
 </table>
 
-<p align="center"><sub>Screenshots are of the live site on 2026-12-23, signed in with the demo buyer account, at 1440 px wide (the phone picture at 390 px).</sub></p>
+<p align="center"><sub>Screenshots are of the live site on 2026-12-23 and 2026-12-24, signed in with the demo buyer account, at 1440 px wide (the phone picture at 390 px).</sub></p>
 
 ## Features
 
@@ -169,7 +174,7 @@ is a second guard, so two buyers cannot both get the same coupon.
 | Navigation | React Navigation 7 (stack and bottom tabs) |
 | API | Node 22, Express 5, `pg`, bcrypt, JWT, helmet, express-rate-limit |
 | Database | PostgreSQL 18 on Neon (free), schema in `server/database.sql` applied by `npm run migrate` |
-| Quality | ESLint and Prettier, 41 API tests against real Postgres, `expo-doctor`, Android and web bundle check, GitHub Actions CI |
+| Quality | ESLint and Prettier, 60 API tests against real Postgres, `expo-doctor`, Android and web bundle check, GitHub Actions CI |
 | Hosting | Vercel (web build), Render free web service (API), Neon (database) |
 | Toolchain | Node 22, pinned in `mise.toml` |
 
@@ -205,7 +210,7 @@ mise.toml           Node version pin
 
 | Area | What is in place |
 |---|---|
-| API tests | 47 tests (`server/test`) on real Postgres: validation, auth, ownership, withdraw, the buy transaction including a race for one coupon, the exchange offers (rules, accept, decline, cancel, cancellation on withdraw or sale, expiry, a race between accept, decline and a purchase) and the voucher code (never in browse, search or a pending offer; revealed to the buyer after the purchase and to each side after an accepted swap); and the category suggestion (route, validation, held-out accuracy floor); pass on 2026-11-13 |
+| API tests | 60 tests (`server/test`) on real Postgres: validation, auth, ownership, withdraw, the buy transaction including a race for one coupon, the exchange offers (rules, accept, decline, cancel, cancellation on withdraw or sale, expiry, a race between accept, decline and a purchase) and the voucher code (never in browse, search or a pending offer; revealed to the buyer after the purchase and to each side after an accepted swap); and the category suggestion (route, validation, held-out accuracy floor); and ratings (only the two sides of a finished deal, once each, averages); pass on 2026-12-24 |
 | Category suggestion | `cd server && npm run eval` scores two models on 48 held-out coupons the classifier never trains on: the hand-written keyword baseline 41.7%, naive Bayes (trained on 96 labelled coupons) 60.4%, measured 2026-11-13. The test suite fails if the classifier drops below 55% or stops beating the baseline |
 | Lint and format | ESLint (app and API) clean of errors, Prettier clean on the API, 2026-10-18; two hook-dependency warnings remain in the app |
 | Build check | `npm run check` (lint, `expo-doctor`, Android Hermes and web bundles) passed on 2026-10-18 |
@@ -315,7 +320,9 @@ compute-hours a month, far above a demo.
 
 **Live check 2026-11-10 (production API, demo accounts):** a listing created with a code returned `hasCode: true` and no code in the buyer's browse response; the purchase returned the code, `GET /purchases` returned it to the buyer, and the seller's purchase list did not contain it. **Not covered by that check:** the exchange reveal was covered by the API tests only, not driven on the live site.
 
-**Reached:** live on free tiers (2026-10-18) on an own API and database; the live site was exercised end to end in a browser (sign in, browse, buy, profile, reload, withdraw); 47 API tests and CI; exchange offers added and checked on the live site 2026-10-23; voucher codes added 2026-11-10; category suggestion added 2026-11-13. **Not reached:** a run on a physical phone.
+**Live check 2026-12-24 (production API, demo accounts):** rating a purchase returned 201, rating it again 409, six stars 400 and no sign-in 401; the seller's average and note then appeared on the listing and the coupon page. **Not covered by that check:** rating a swap was covered by the API tests and a browser run against a local API only.
+
+**Reached:** live on free tiers (2026-10-18) on an own API and database; the live site was exercised end to end in a browser (sign in, browse, buy, profile, reload, withdraw); 60 API tests and CI; exchange offers added and checked on the live site 2026-10-23; voucher codes added 2026-11-10; category suggestion added 2026-11-13; ratings added 2026-12-24. **Not reached:** a run on a physical phone.
 
 **Known limitations**
 
