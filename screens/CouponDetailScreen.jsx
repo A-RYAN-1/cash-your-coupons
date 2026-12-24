@@ -7,13 +7,14 @@ import {
   Text,
   View,
 } from "react-native";
-import { buyCoupon, listCoupons } from "../api";
+import { buyCoupon, listCoupons, sellerRatings } from "../api";
 import { showError, showSuccess } from "../notify";
 import {
   Button,
   Icon,
   Pill,
   Rail,
+  SellerTrust,
   Skeleton,
   Tile,
   expiryInfo,
@@ -39,6 +40,7 @@ const CouponDetailScreen = ({ route, navigation }) => {
   const [open, setOpen] = useState(true);
   const [similar, setSimilar] = useState(null);
   const [buying, setBuying] = useState(false);
+  const [notes, setNotes] = useState([]);
 
   useEffect(() => {
     let live = true;
@@ -53,6 +55,17 @@ const CouponDetailScreen = ({ route, navigation }) => {
       live = false;
     };
   }, [coupon.id, coupon.category]);
+
+  // The record itself came with the coupon; only the notes are fetched, and the page works without them.
+  useEffect(() => {
+    let live = true;
+    sellerRatings(coupon.sellerId)
+      .then((record) => live && setNotes(record.recent))
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [coupon.sellerId]);
 
   const buy = useCallback(async () => {
     setBuying(true);
@@ -169,6 +182,31 @@ const CouponDetailScreen = ({ route, navigation }) => {
                   </Text>
                 ) : null}
               </View>
+              {coupon.seller ? (
+                <View
+                  style={[
+                    styles.section,
+                    styles.seller,
+                    { borderColor: t.border, backgroundColor: t.surface },
+                  ]}
+                >
+                  <Text
+                    style={[type.heading, { color: t.text }]}
+                    accessibilityRole="header"
+                  >
+                    Seller
+                  </Text>
+                  <SellerTrust seller={coupon.seller} />
+                  {notes.map((rating) => (
+                    <Text
+                      key={rating.createdAt}
+                      style={[type.body, { color: t.muted }]}
+                    >
+                      {`${rating.stars} of 5: ${rating.note}`}
+                    </Text>
+                  ))}
+                </View>
+              ) : null}
             </View>
           </View>
 
@@ -230,6 +268,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.lg,
     borderWidth: 1,
   },
+  seller: { marginTop: 0 },
   row: {
     flexDirection: "row",
     justifyContent: "space-between",

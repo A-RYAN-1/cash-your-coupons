@@ -100,10 +100,30 @@ function validateProfile(body) {
 
 const parseId = (raw) => (typeof raw === "string" && UUID.test(raw) ? raw.toLowerCase() : null);
 
+// A rating belongs to one purchase or one swap; stars are whole numbers from 1 to 5.
+function validateRating(body) {
+  if (!isObject(body)) return { error: "Request body must be a JSON object" };
+  const { purchaseId, exchangeId, stars, note = "" } = body;
+  if ((purchaseId === undefined) === (exchangeId === undefined)) {
+    return { error: "Send either purchaseId or exchangeId" };
+  }
+  const deal = purchaseId === undefined ? "exchangeId" : "purchaseId";
+  const dealId = parseId(body[deal]);
+  if (!dealId) return { error: `Invalid ${deal}` };
+  if (!Number.isInteger(stars) || stars < 1 || stars > 5) {
+    return { error: "Stars must be a whole number from 1 to 5" };
+  }
+  if (typeof note !== "string" || note.trim().length > 200 || hasControlCharacter(note.trim())) {
+    return { error: "Note must be one line of at most 200 characters" };
+  }
+  return { value: { deal, dealId, stars, note: note.trim() } };
+}
+
 module.exports = {
   CATEGORIES,
   validateCredentials,
   validateCoupon,
   validateProfile,
+  validateRating,
   parseId,
 };

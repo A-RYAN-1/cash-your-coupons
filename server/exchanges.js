@@ -5,12 +5,14 @@
 const pool = require("./db");
 const { parseId } = require("./validation");
 
+// $1 is the signed-in user, whose own rating of the swap comes along.
 const EXCHANGE_SELECT = `
   SELECT e.id, e.status, e.created_at, e.resolved_at, e.offerer_id, e.owner_id,
          o.id AS offered_id, o.name AS offered_name, o.value AS offered_value,
          o.voucher_code AS offered_code,
          r.id AS requested_id, r.name AS requested_name, r.value AS requested_value,
-         r.voucher_code AS requested_code
+         r.voucher_code AS requested_code,
+         (SELECT stars FROM ratings WHERE exchange_id = e.id AND rater_id = $1) AS my_stars
   FROM exchanges e
   JOIN coupons o ON o.id = e.offered_coupon_id
   JOIN coupons r ON r.id = e.requested_coupon_id`;
@@ -29,6 +31,7 @@ const toExchange = (row, userId) => ({
   offered: { id: row.offered_id, name: row.offered_name, value: row.offered_value },
   requested: { id: row.requested_id, name: row.requested_name, value: row.requested_value },
   receivedCode: receivedCode(row, userId),
+  myRating: row.my_stars,
   createdAt: row.created_at,
   resolvedAt: row.resolved_at,
 });
@@ -46,7 +49,7 @@ const isExpired = (coupon) => new Date(coupon.expiry_date) <= new Date();
 
 function registerExchangeRoutes(app, { authenticate, fail, serverError }) {
   const loadOne = async (db, id, userId) => {
-    const result = await db.query(`${EXCHANGE_SELECT} WHERE e.id = $1`, [id]);
+    const result = await db.query(`${EXCHANGE_SELECT} WHERE e.id = $2`, [userId, id]);
     return toExchange(result.rows[0], userId);
   };
 

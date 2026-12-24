@@ -111,6 +111,10 @@ export const buyCoupon = (id) => request(`/coupons/${id}/buy`, { method: "POST" 
 export const listPurchases = () => request("/purchases");
 export const listSales = () => request("/sales");
 
+// Rates the other side of a finished deal: { purchaseId } or { exchangeId }, stars and a note.
+export const rateDeal = (rating) => request("/ratings", { method: "POST", body: rating });
+export const sellerRatings = (sellerId) => request(`/sellers/${sellerId}/ratings`);
+
 export const listExchanges = () => request("/exchanges");
 export const offerExchange = (offeredCouponId, requestedCouponId) =>
   request("/exchanges", { method: "POST", body: { offeredCouponId, requestedCouponId } });

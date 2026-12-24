@@ -30,6 +30,7 @@ import {
   useTheme,
 } from "../theme";
 import { Icon } from "./Icon";
+import { SellerTrust } from "./SellerTrust";
 import { Tile } from "./Tile";
 import { useNativeDriver, usePressScale, useReduceMotion } from "./motion";
 import { useStyles } from "./useStyles";
@@ -439,6 +440,11 @@ export function CouponCard({ coupon, action, code, onPress, fill }) {
         <Text style={[s.details, s.through]} numberOfLines={3}>
           {coupon.details}
         </Text>
+      ) : null}
+      {coupon.seller ? (
+        <View style={s.through}>
+          <SellerTrust seller={coupon.seller} />
+        </View>
       ) : null}
       <View style={[s.footer, fill && s.footerFill, s.throughSelf]}>
         <View style={[s.tags, s.through]}>

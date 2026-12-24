@@ -96,3 +96,21 @@ CREATE INDEX IF NOT EXISTS password_resets_user_idx ON password_resets (user_id,
 
 -- A token carries this number and is refused when it is behind; a password reset raises it.
 ALTER TABLE users ADD COLUMN IF NOT EXISTS session_version INTEGER NOT NULL DEFAULT 0;
+
+-- One rating per person per deal: each side of a purchase or an accepted swap may rate the other once.
+CREATE TABLE IF NOT EXISTS ratings (
+  id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  purchase_id UUID REFERENCES purchases(id),
+  exchange_id UUID REFERENCES exchanges(id),
+  rater_id    UUID NOT NULL REFERENCES users(id),
+  rated_id    UUID NOT NULL REFERENCES users(id),
+  stars       SMALLINT NOT NULL CHECK (stars BETWEEN 1 AND 5),
+  note        TEXT NOT NULL DEFAULT '' CHECK (char_length(note) <= 200),
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+  CHECK (num_nonnulls(purchase_id, exchange_id) = 1),
+  CHECK (rater_id <> rated_id),
+  UNIQUE (purchase_id, rater_id),
+  UNIQUE (exchange_id, rater_id)
+);
+CREATE INDEX IF NOT EXISTS ratings_rated_idx ON ratings (rated_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS purchases_seller_idx ON purchases (seller_id);
