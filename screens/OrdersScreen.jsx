@@ -307,7 +307,7 @@ const OrdersScreen = () => {
                 }
                 action={
                   coupon.underReview ? (
-                    <Pill label="Reported, hidden while under review" tone="warn" />
+                    <Pill label="Under review" tone="warn" />
                   ) : (
                     <Button
                       small
