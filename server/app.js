@@ -18,13 +18,14 @@ const logger = require("./logger");
 const { suggest } = require("./suggest");
 const { registerExchangeRoutes, cancelOffersOn } = require("./exchanges");
 const { registerRatingRoutes, trustColumns, toTrust } = require("./ratings");
+const { registerReportRoutes } = require("./reports");
 const { registerRecoveryRoutes } = require("./recovery");
 const { createMailer } = require("./mailer");
 
 // The code itself is never selected for a listing other people can see, only whether one exists.
 const COUPON_COLUMNS =
   "id, seller_id, name, value, details, category, expiry_date, created_at, (voucher_code IS NOT NULL) AS has_code";
-const PROFILE_COLUMNS = "id, email, name, gender, age, phone, address, dob";
+const PROFILE_COLUMNS = "id, email, name, gender, age, phone, address, dob, role";
 
 // The shape the app already used for a listing, minus the seller's email.
 const toCoupon = (row) => ({
@@ -281,12 +282,18 @@ function createApp({
   app.get("/coupons/mine", authenticate, async (req, res) => {
     try {
       const result = await pool.query(
-        `SELECT ${COUPON_COLUMNS}, voucher_code FROM coupons
-         WHERE seller_id = $1 AND status = 'listed' ORDER BY created_at DESC, id ASC`,
+        `SELECT ${COUPON_COLUMNS}, voucher_code, status FROM coupons
+         WHERE seller_id = $1 AND status IN ('listed', 'reported') ORDER BY created_at DESC, id ASC`,
         [req.user.id]
       );
       // The seller may see the code they entered.
-      res.json(result.rows.map((row) => ({ ...toCoupon(row), voucherCode: row.voucher_code })));
+      res.json(
+        result.rows.map((row) => ({
+          ...toCoupon(row),
+          voucherCode: row.voucher_code,
+          underReview: row.status === "reported",
+        }))
+      );
     } catch (err) {
       return serverError(req, res, err, "list own coupons failed");
     }
@@ -389,7 +396,12 @@ function createApp({
         [id, req.user.id]
       );
       if (result.rowCount === 0) {
+        const held = await client.query(
+          "SELECT 1 FROM coupons WHERE id = $1 AND seller_id = $2 AND status = 'reported'",
+          [id, req.user.id]
+        );
         await client.query("ROLLBACK");
+        if (held.rowCount > 0) return fail(res, 409, "This listing is under review");
         return fail(res, 404, "Listing not found or already sold");
       }
       await cancelOffersOn(client, [id]);
@@ -487,6 +499,7 @@ function createApp({
 
   registerExchangeRoutes(app, { authenticate, fail, serverError });
   registerRatingRoutes(app, { authenticate, fail, serverError });
+  registerReportRoutes(app, { authenticate, fail, serverError });
   registerRecoveryRoutes(app, { mailer, authRateLimit, fail, serverError });
 
   app.use((req, res) => fail(res, 404, "Not found"));

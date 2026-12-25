@@ -124,6 +124,10 @@ in the first two minutes:
   - Rules: you can only offer a coupon you listed, never ask for your own, and there is one pending offer per pair.
 - **Orders**: your deals as history cards with a brand tile, date, value and a status pill: Bought (with the voucher code), Selling (each listing can be withdrawn after a confirmation), Sold (from `GET /sales`, which never names the buyer or returns the code) and Offers (swaps with Accept, Decline or Cancel). Loading, empty and error states are shown for each.
 - **Ratings**: after a purchase or an accepted swap each side can rate the other once, 1 to 5 stars with an optional note (`POST /ratings`). Listings show the seller's average, how many ratings it rests on and the number of finished deals; the coupon page adds the latest notes, without names. Averages are computed in SQL from the ratings, never stored.
+- **Reports and moderation (API only, the screens come next)**: `POST /coupons/:id/report` takes a reason and an
+  optional note and hides the listing from browse, search, buying and swaps until an admin decides. One report per
+  person per coupon, five a day. An admin reads `GET /admin/reports` and sends `/remove` or `/dismiss`; everyone else
+  gets a 403. The role is given in the database: `UPDATE users SET role = 'admin' WHERE email = '...'`.
 - **Account**: a profile header, your details as grouped rows (a tap opens an edit sheet), shortcuts to Orders and Sell, and a Sign out row.
 
 ## Why it exists
