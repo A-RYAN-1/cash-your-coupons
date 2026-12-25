@@ -27,10 +27,11 @@ CREATE TABLE IF NOT EXISTS coupons (
 CREATE INDEX IF NOT EXISTS coupons_listed_idx ON coupons (expiry_date) WHERE status = 'listed';
 CREATE INDEX IF NOT EXISTS coupons_seller_idx ON coupons (seller_id);
 
--- A coupon given up in an accepted exchange is 'exchanged'; this replaces the original check.
+-- A coupon given up in an accepted exchange is 'exchanged', one under review is 'reported', one an
+-- admin took down is 'removed'. This replaces the original check.
 ALTER TABLE coupons DROP CONSTRAINT IF EXISTS coupons_status_check;
 ALTER TABLE coupons ADD CONSTRAINT coupons_status_check
-  CHECK (status IN ('listed', 'sold', 'withdrawn', 'exchanged'));
+  CHECK (status IN ('listed', 'sold', 'withdrawn', 'exchanged', 'reported', 'removed'));
 
 -- Optional voucher code. Never returned by browse or search; the buyer sees it only after a
 -- purchase, and each side of an accepted exchange sees the code of the coupon they received.
@@ -114,3 +115,22 @@ CREATE TABLE IF NOT EXISTS ratings (
 );
 CREATE INDEX IF NOT EXISTS ratings_rated_idx ON ratings (rated_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS purchases_seller_idx ON purchases (seller_id);
+
+-- Reports of a listing and what an admin decided. One report per person per coupon, ever, so a
+-- dismissed report cannot be filed again; the coupon is off the market while its report is open.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS role TEXT NOT NULL DEFAULT 'user'
+  CHECK (role IN ('user', 'admin'));
+CREATE TABLE IF NOT EXISTS reports (
+  id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  coupon_id   UUID NOT NULL REFERENCES coupons(id),
+  reporter_id UUID NOT NULL REFERENCES users(id),
+  reason      TEXT NOT NULL,
+  note        TEXT NOT NULL DEFAULT '' CHECK (char_length(note) <= 200),
+  status      TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'removed', 'dismissed')),
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+  resolved_at TIMESTAMPTZ,
+  resolved_by UUID REFERENCES users(id),
+  UNIQUE (coupon_id, reporter_id)
+);
+CREATE INDEX IF NOT EXISTS reports_open_idx ON reports (created_at) WHERE status = 'open';
+CREATE INDEX IF NOT EXISTS reports_reporter_idx ON reports (reporter_id, created_at);

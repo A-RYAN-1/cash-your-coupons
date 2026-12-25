@@ -119,11 +119,26 @@ function validateRating(body) {
   return { value: { deal, dealId, stars, note: note.trim() } };
 }
 
+const REPORT_REASONS = ["fake", "used", "wrong", "offensive", "other"];
+
+function validateReport(body) {
+  if (!isObject(body)) return { error: "Request body must be a JSON object" };
+  const { reason, note = "" } = body;
+  if (!REPORT_REASONS.includes(reason)) {
+    return { error: `Reason must be one of: ${REPORT_REASONS.join(", ")}` };
+  }
+  if (typeof note !== "string" || note.trim().length > 200 || hasControlCharacter(note.trim())) {
+    return { error: "Note must be one line of at most 200 characters" };
+  }
+  return { value: { reason, note: note.trim() } };
+}
+
 module.exports = {
   CATEGORIES,
   validateCredentials,
   validateCoupon,
   validateProfile,
   validateRating,
+  validateReport,
   parseId,
 };
