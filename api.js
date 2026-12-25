@@ -123,3 +123,11 @@ export const declineExchange = (id) => request(`/exchanges/${id}/decline`, { met
 export const cancelExchange = (id) => request(`/exchanges/${id}/cancel`, { method: "POST" });
 // How often sellers kept the suggested category on real listings, with the recent changes.
 export const suggestionSummary = () => request("/coupons/suggestions/summary");
+
+// A report hides the listing until an admin decides. The admin calls answer 403 to everyone else.
+export const reportCoupon = (id, report) =>
+  request(`/coupons/${id}/report`, { method: "POST", body: report });
+export const listReports = (status) =>
+  request(`/admin/reports${status === "closed" ? "?status=closed" : ""}`);
+export const decideReport = (id, decision) =>
+  request(`/admin/reports/${id}/${decision}`, { method: "POST" });

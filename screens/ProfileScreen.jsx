@@ -40,6 +40,7 @@ const ProfileScreen = ({ navigation }) => {
   const t = useTheme();
   const { read } = useLayout();
   const [email, setEmail] = useState("");
+  const [isAdmin, setIsAdmin] = useState(false);
   const [details, setDetails] = useState(null);
   const [failed, setFailed] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
@@ -51,6 +52,7 @@ const ProfileScreen = ({ navigation }) => {
       const profile = await getProfile();
       setFailed(false);
       setEmail(profile.email);
+      setIsAdmin(profile.role === "admin");
       setDetails(pickDetails(profile));
     } catch (error) {
       showError(error.message);
@@ -159,6 +161,15 @@ const ProfileScreen = ({ navigation }) => {
               label: "Sell a coupon",
               onPress: () => navigation.navigate("Sell"),
             },
+            ...(isAdmin
+              ? [
+                  {
+                    icon: "flag-outline",
+                    label: "Reported coupons",
+                    onPress: () => navigation.navigate("ReviewReports"),
+                  },
+                ]
+              : []),
           ]}
         />
 
