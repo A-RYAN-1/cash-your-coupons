@@ -33,7 +33,7 @@
   </a>
 </p>
 
-<p align="center"><sub>Last updated: 2026-12-24 &middot; Live on free tiers (Vercel for the web build, Render for the API, Neon for Postgres); also runs in Expo Go</sub></p>
+<p align="center"><sub>Last updated: 2026-12-25 &middot; Live on free tiers (Vercel for the web build, Render for the API, Neon for Postgres); also runs in Expo Go</sub></p>
 
 ---
 
@@ -178,7 +178,7 @@ is a second guard, so two buyers cannot both get the same coupon.
 | Navigation | React Navigation 7 (stack and bottom tabs) |
 | API | Node 22, Express 5, `pg`, bcrypt, JWT, helmet, express-rate-limit |
 | Database | PostgreSQL 18 on Neon (free), schema in `server/database.sql` applied by `npm run migrate` |
-| Quality | ESLint and Prettier, 60 API tests against real Postgres, `expo-doctor`, Android and web bundle check, GitHub Actions CI |
+| Quality | ESLint and Prettier, 65 API tests against real Postgres, `expo-doctor`, Android and web bundle check, GitHub Actions CI |
 | Hosting | Vercel (web build), Render free web service (API), Neon (database) |
 | Toolchain | Node 22, pinned in `mise.toml` |
 
@@ -214,7 +214,7 @@ mise.toml           Node version pin
 
 | Area | What is in place |
 |---|---|
-| API tests | 60 tests (`server/test`) on real Postgres: validation, auth, ownership, withdraw, the buy transaction including a race for one coupon, the exchange offers (rules, accept, decline, cancel, cancellation on withdraw or sale, expiry, a race between accept, decline and a purchase) and the voucher code (never in browse, search or a pending offer; revealed to the buyer after the purchase and to each side after an accepted swap); and the category suggestion (route, validation, held-out accuracy floor); and ratings (only the two sides of a finished deal, once each, averages); pass on 2026-12-24 |
+| API tests | 65 tests (`server/test`) on real Postgres: validation, auth, ownership, withdraw, the buy transaction including a race for one coupon, the exchange offers (rules, accept, decline, cancel, cancellation on withdraw or sale, expiry, a race between accept, decline and a purchase) and the voucher code (never in browse, search or a pending offer; revealed to the buyer after the purchase and to each side after an accepted swap); and the category suggestion (route, validation, held-out accuracy floor); and ratings (only the two sides of a finished deal, once each, averages); pass on 2026-12-24 |
 | Category suggestion | `cd server && npm run eval` scores two models on 48 held-out coupons the classifier never trains on: the hand-written keyword baseline 41.7%, naive Bayes (trained on 96 labelled coupons) 60.4%, measured 2026-11-13. The test suite fails if the classifier drops below 55% or stops beating the baseline |
 | Lint and format | ESLint (app and API) clean of errors, Prettier clean on the API, 2026-10-18; two hook-dependency warnings remain in the app |
 | Build check | `npm run check` (lint, `expo-doctor`, Android Hermes and web bundles) passed on 2026-10-18 |
@@ -326,10 +326,11 @@ compute-hours a month, far above a demo.
 
 **Live check 2026-12-24 (production API, demo accounts):** rating a purchase returned 201, rating it again 409, six stars 400 and no sign-in 401; the seller's average and note then appeared on the listing and the coupon page. **Not covered by that check:** rating a swap was covered by the API tests and a browser run against a local API only.
 
-**Reached:** live on free tiers (2026-10-18) on an own API and database; the live site was exercised end to end in a browser (sign in, browse, buy, profile, reload, withdraw); 60 API tests and CI; exchange offers added and checked on the live site 2026-10-23; voucher codes added 2026-11-10; category suggestion added 2026-11-13; ratings added 2026-12-24. **Not reached:** a run on a physical phone.
+**Reached:** live on free tiers (2026-10-18) on an own API and database; the live site was exercised end to end in a browser (sign in, browse, buy, profile, reload, withdraw); 65 API tests and CI; exchange offers added and checked on the live site 2026-10-23; voucher codes added 2026-11-10; category suggestion added 2026-11-13; ratings added 2026-12-24. **Not reached:** a run on a physical phone.
 
 **Known limitations**
 
+- One report hides a listing until an admin looks at it; the limit of five a day slows misuse but does not stop someone with several accounts.
 - There is no email check at sign-up. On the live web build the token is not readable by script: on 2026-12-06 a browser login left localStorage and `document.cookie` empty, the cookie was httpOnly, Secure and SameSite=Strict, and a reload stayed signed in. The phone app and a local web run still keep the token in app storage. A password reset ends logins issued before it (covered by a server test; not tried against the live mail flow). The reset mail is sent through Brevo only when `BREVO_API_KEY` and `MAIL_FROM` are set; on 2026-11-21 the live API sent a reset mail to a Gmail inbox and the code changed a password once (a second use was refused). The sender is a gmail.com address, which Brevo flags for DKIM and DMARC, so delivery to other providers is untested and may land in spam.
 - The voucher code is stored as plain text in the database and shown to the buyer as typed; the app does not check that a code is valid with the brand, so a buyer relies on the seller. There is no dispute or refund flow.
 - A rating needs a finished deal, but no money changes hands here, so two accounts of one person could still trade and rate each other. Ratings cannot be edited or reported yet.
@@ -341,6 +342,7 @@ compute-hours a month, far above a demo.
 
 **Planned**
 
+- [ ] Screens for reporting a listing and for the admin queue (the API is live since 2026-12-25).
 - [x] Move off Firebase to an own API with tests (2026-10-18).
 - [x] Let a seller withdraw a listing (2026-10-18).
 - [x] An uptime check on `/health`, CodeQL and Dependabot (2026-10-20).
