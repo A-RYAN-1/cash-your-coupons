@@ -14,6 +14,7 @@ import {
   Icon,
   Pill,
   Rail,
+  ReportSheet,
   SellerTrust,
   Skeleton,
   Tile,
@@ -41,6 +42,7 @@ const CouponDetailScreen = ({ route, navigation }) => {
   const [similar, setSimilar] = useState(null);
   const [buying, setBuying] = useState(false);
   const [notes, setNotes] = useState([]);
+  const [reporting, setReporting] = useState(false);
 
   useEffect(() => {
     let live = true;
@@ -207,6 +209,15 @@ const CouponDetailScreen = ({ route, navigation }) => {
                   ))}
                 </View>
               ) : null}
+              <View style={styles.report}>
+                <Button
+                  small
+                  variant="secondary"
+                  icon="flag-outline"
+                  label="Report this coupon"
+                  onPress={() => setReporting(true)}
+                />
+              </View>
             </View>
           </View>
 
@@ -229,6 +240,16 @@ const CouponDetailScreen = ({ route, navigation }) => {
 
         {isWide ? null : payBar}
       </View>
+
+      <ReportSheet
+        key={coupon.id}
+        coupon={reporting ? coupon : null}
+        onClose={() => setReporting(false)}
+        onDone={() => {
+          setReporting(false);
+          navigation.goBack();
+        }}
+      />
     </SafeAreaView>
   );
 };
@@ -269,6 +290,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   seller: { marginTop: 0 },
+  report: { alignItems: "center", paddingBottom: space.md },
   row: {
     flexDirection: "row",
     justifyContent: "space-between",

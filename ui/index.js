@@ -5,6 +5,7 @@ export { OrderCard } from "./OrderCard";
 export { Sheet } from "./Sheet";
 export { SellerTrust } from "./SellerTrust";
 export { RatingSheet } from "./RatingSheet";
+export { ReportSheet, REPORT_REASONS } from "./ReportSheet";
 export { ListGroup } from "./ListRow";
 export { SwapSheet } from "./SwapSheet";
 export { Stepper } from "./Stepper";

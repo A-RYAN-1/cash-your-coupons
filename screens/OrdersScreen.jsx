@@ -18,8 +18,8 @@ import {
   ErrorState,
   ListSkeleton,
   OrderCard,
-  Page,
   Pill,
+  Page,
   RatingSheet,
   Screen,
   Segmented,
@@ -306,12 +306,16 @@ const OrdersScreen = () => {
                     : null
                 }
                 action={
-                  <Button
-                    small
-                    variant="danger"
-                    label="Withdraw"
-                    onPress={() => withdraw(coupon)}
-                  />
+                  coupon.underReview ? (
+                    <Pill label="Reported, hidden while under review" tone="warn" />
+                  ) : (
+                    <Button
+                      small
+                      variant="danger"
+                      label="Withdraw"
+                      onPress={() => withdraw(coupon)}
+                    />
+                  )
                 }
               />
             ))
