@@ -18,6 +18,8 @@ import ProfileScreen from "./screens/ProfileScreen";
 import LoginScreen from "./screens/LoginScreen";
 import CouponDetailScreen from "./screens/CouponDetailScreen";
 import ReviewReportsScreen from "./screens/ReviewReportsScreen";
+import CaseScreen from "./screens/CaseScreen";
+import AdminCasesScreen from "./screens/AdminCasesScreen";
 import { Loading, ToastHost } from "./ui";
 import {
   TAB_BAR,
@@ -139,6 +141,8 @@ const App = () => {
                   name="ReviewReports"
                   component={ReviewReportsScreen}
                 />
+                <Stack.Screen name="Case" component={CaseScreen} />
+                <Stack.Screen name="AdminCases" component={AdminCasesScreen} />
               </>
             ) : (
               <Stack.Screen name="Login" component={LoginScreen} />

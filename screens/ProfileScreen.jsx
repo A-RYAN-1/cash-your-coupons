@@ -168,6 +168,11 @@ const ProfileScreen = ({ navigation }) => {
                     label: "Reported coupons",
                     onPress: () => navigation.navigate("ReviewReports"),
                   },
+                  {
+                    icon: "chatbubbles-outline",
+                    label: "Problems with deals",
+                    onPress: () => navigation.navigate("AdminCases"),
+                  },
                 ]
               : []),
           ]}

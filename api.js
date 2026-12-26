@@ -131,3 +131,15 @@ export const listReports = (status) =>
   request(`/admin/reports${status === "closed" ? "?status=closed" : ""}`);
 export const decideReport = (id, decision) =>
   request(`/admin/reports/${id}/${decision}`, { method: "POST" });
+
+// A problem with a finished deal. Both sides and an admin read and write one case.
+export const openCase = (problem) => request("/cases", { method: "POST", body: problem });
+export const listCases = () => request("/cases");
+export const getCase = (id) => request(`/cases/${id}`);
+export const sendCaseMessage = (id, text) =>
+  request(`/cases/${id}/messages`, { method: "POST", body: { text } });
+export const withdrawCase = (id) => request(`/cases/${id}/withdraw`, { method: "POST" });
+export const listAllCases = (status) =>
+  request(`/admin/cases${status === "closed" ? "?status=closed" : ""}`);
+export const decideCase = (id, decision, text) =>
+  request(`/admin/cases/${id}/${decision}`, { method: "POST", body: { text } });
