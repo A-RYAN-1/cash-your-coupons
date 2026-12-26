@@ -134,3 +134,41 @@ CREATE TABLE IF NOT EXISTS reports (
 );
 CREATE INDEX IF NOT EXISTS reports_open_idx ON reports (created_at) WHERE status = 'open';
 CREATE INDEX IF NOT EXISTS reports_reporter_idx ON reports (reporter_id, created_at);
+
+-- A problem with a finished deal. One case per person per deal; the number is the ticket people
+-- quote. Every line written on it, and how it ended, is kept in case_events.
+CREATE TABLE IF NOT EXISTS cases (
+  id            UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  number        INTEGER GENERATED ALWAYS AS IDENTITY (START WITH 1001),
+  purchase_id   UUID REFERENCES purchases(id),
+  exchange_id   UUID REFERENCES exchanges(id),
+  coupon_id     UUID NOT NULL REFERENCES coupons(id),
+  opener_id     UUID NOT NULL REFERENCES users(id),
+  other_id      UUID NOT NULL REFERENCES users(id),
+  reason        TEXT NOT NULL,
+  status        TEXT NOT NULL DEFAULT 'open'
+                CHECK (status IN ('open', 'upheld', 'rejected', 'withdrawn')),
+  decision_note TEXT NOT NULL DEFAULT '' CHECK (char_length(decision_note) <= 500),
+  created_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
+  resolved_at   TIMESTAMPTZ,
+  resolved_by   UUID REFERENCES users(id),
+  CHECK (num_nonnulls(purchase_id, exchange_id) = 1),
+  CHECK (opener_id <> other_id),
+  UNIQUE (purchase_id, opener_id),
+  UNIQUE (exchange_id, opener_id)
+);
+CREATE INDEX IF NOT EXISTS cases_opener_idx ON cases (opener_id, created_at);
+CREATE INDEX IF NOT EXISTS cases_other_idx ON cases (other_id);
+CREATE INDEX IF NOT EXISTS cases_open_idx ON cases (created_at) WHERE status = 'open';
+CREATE TABLE IF NOT EXISTS case_events (
+  id         UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  number     INTEGER GENERATED ALWAYS AS IDENTITY,
+  case_id    UUID NOT NULL REFERENCES cases(id) ON DELETE CASCADE,
+  author_id  UUID NOT NULL REFERENCES users(id),
+  from_admin BOOLEAN NOT NULL DEFAULT false,
+  kind       TEXT NOT NULL
+             CHECK (kind IN ('opened', 'message', 'upheld', 'rejected', 'withdrawn')),
+  body       TEXT NOT NULL DEFAULT '' CHECK (char_length(body) <= 500),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS case_events_case_idx ON case_events (case_id, number);
