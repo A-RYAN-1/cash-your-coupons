@@ -22,7 +22,7 @@ const REASONS = Object.fromEntries(
 const WHO = {
   you: "You",
   other: "Other person",
-  opener: "Buyer or opener",
+  opener: "Reporter",
   support: "Support",
 };
 const DECIDED = {
