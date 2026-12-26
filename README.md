@@ -105,9 +105,13 @@ in the first two minutes:
     <td width="50%" align="center"><img src="docs/images/report.png" width="50%" alt="Report this coupon sheet on a phone: five reasons, each with a line that explains it, an optional note and Send report"><p align="center"><sub>Reporting a listing: a reason and an optional note; the seller is not told who reported (<a href="#features">features</a>)</sub></p></td>
     <td width="50%"><img src="docs/images/reports-queue.png" alt="Reported coupons, the admin's list: two reports with the coupon, the reason, the note and Remove and Keep buttons"><p align="center"><sub>The admin's list, with sample reports from a test run: Keep or Remove (<a href="#features">features</a>)</sub></p></td>
   </tr>
+  <tr>
+    <td width="50%" align="center"><img src="docs/images/problem.png" width="50%" alt="Report a problem sheet on a phone: five reasons, each with a line that explains it, a box for what happened and Send"><p align="center"><sub>A problem with a deal: pick what is wrong and say what happened (<a href="#features">features</a>)</sub></p></td>
+    <td width="50%" align="center"><img src="docs/images/case.png" width="50%" alt="Case CYC-1001 on a phone: the coupon, the reason, an Open label, two messages, a message box, Send and Withdraw the case"><p align="center"><sub>The case: both sides write on it and neither is named (<a href="#features">features</a>)</sub></p></td>
+  </tr>
 </table>
 
-<p align="center"><sub>Screenshots are of the live site on 2026-12-23 and 2026-12-24, signed in with the demo buyer account, at 1440 px wide (the phone picture at 390 px). The report sheet is the live site on 2026-12-25 (nothing was sent); the admin's list is from a CI run against a seeded database.</sub></p>
+<p align="center"><sub>Screenshots are of the live site on 2026-12-23 and 2026-12-24, signed in with the demo buyer account, at 1440 px wide (the phone picture at 390 px). The report sheet is the live site on 2026-12-25 (nothing was sent); the admin's list and the two case pictures are from CI runs against a seeded database (2026-12-25 and 2026-12-26).</sub></p>
 
 ## Features
 
@@ -133,10 +137,11 @@ in the first two minutes:
   person per coupon, five a day. An admin reads `GET /admin/reports` and sends `/remove` or `/dismiss`; everyone else
   gets a 403. An admin sees Reported coupons under Account, with Open and Decided lists; a seller sees Under review on
   a reported listing. The role is given in the database: `UPDATE users SET role = 'admin' WHERE email = '...'`.
-- **Problem with a deal** (API; the screens are next): a buyer, or either side of an accepted swap, opens a numbered
+- **Problem with a deal**: Report a problem on a Bought card or an accepted swap. A buyer, or either side of an accepted swap, opens a numbered
   case (`POST /cases`) within 30 days, one per deal and five a day. Both sides write on it (`/cases/:id/messages`);
   an admin upholds or rejects it with a note (`/admin/cases/:id/uphold` or `/reject`), and nobody is named to the
   other side. No money moves here, so an upheld case is a strike the admin sees.
+  A seller finds the case on the Sold card, and an admin reads and decides it under Account, Problems with deals.
 - **Account**: a profile header, your details as grouped rows (a tap opens an edit sheet), shortcuts to Orders and Sell, and a Sign out row.
 
 ## Why it exists
@@ -352,6 +357,7 @@ compute-hours a month, far above a demo.
 **Planned**
 
 - [x] Screens for reporting a listing and for the admin queue (2026-12-25).
+- [x] Problem with a deal: a case both sides write on and an admin decides (2026-12-26).
 - [x] Move off Firebase to an own API with tests (2026-10-18).
 - [x] Let a seller withdraw a listing (2026-10-18).
 - [x] An uptime check on `/health`, CodeQL and Dependabot (2026-10-20).
