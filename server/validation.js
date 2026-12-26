@@ -133,7 +133,39 @@ function validateReport(body) {
   return { value: { reason, note: note.trim() } };
 }
 
+const CASE_REASONS = ["invalid_code", "used", "expired", "not_as_described", "other"];
+
+// One line of what happened, a message or a decision; all of them have to say something.
+function validateCaseText(body, field = "text") {
+  const raw = isObject(body) ? body[field] : undefined;
+  const text = typeof raw === "string" ? raw.trim() : "";
+  if (!text || text.length > 500 || hasControlCharacter(text)) {
+    return { error: `${field} must be one line of 1 to 500 characters` };
+  }
+  return { value: { text } };
+}
+
+// A case belongs to one purchase or one swap.
+function validateCase(body) {
+  if (!isObject(body)) return { error: "Request body must be a JSON object" };
+  const { purchaseId, exchangeId, reason } = body;
+  if ((purchaseId === undefined) === (exchangeId === undefined)) {
+    return { error: "Send either purchaseId or exchangeId" };
+  }
+  const deal = purchaseId === undefined ? "exchangeId" : "purchaseId";
+  const dealId = parseId(body[deal]);
+  if (!dealId) return { error: `Invalid ${deal}` };
+  if (!CASE_REASONS.includes(reason)) {
+    return { error: `Reason must be one of: ${CASE_REASONS.join(", ")}` };
+  }
+  const note = validateCaseText(body, "note");
+  if (note.error) return note;
+  return { value: { deal, dealId, reason, note: note.value.text } };
+}
+
 module.exports = {
+  validateCase,
+  validateCaseText,
   CATEGORIES,
   validateCredentials,
   validateCoupon,

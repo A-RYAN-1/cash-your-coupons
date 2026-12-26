@@ -19,6 +19,7 @@ const { suggest } = require("./suggest");
 const { registerExchangeRoutes, cancelOffersOn } = require("./exchanges");
 const { registerRatingRoutes, trustColumns, toTrust } = require("./ratings");
 const { registerReportRoutes } = require("./reports");
+const { registerCaseRoutes } = require("./cases");
 const { registerRecoveryRoutes } = require("./recovery");
 const { createMailer } = require("./mailer");
 
@@ -500,6 +501,7 @@ function createApp({
   registerExchangeRoutes(app, { authenticate, fail, serverError });
   registerRatingRoutes(app, { authenticate, fail, serverError });
   registerReportRoutes(app, { authenticate, fail, serverError });
+  registerCaseRoutes(app, { authenticate, fail, serverError });
   registerRecoveryRoutes(app, { mailer, authRateLimit, fail, serverError });
 
   app.use((req, res) => fail(res, 404, "Not found"));

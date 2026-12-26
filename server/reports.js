@@ -4,6 +4,7 @@
 const pool = require("./db");
 const { parseId, validateReport } = require("./validation");
 const { cancelOffersOn } = require("./exchanges");
+const { createGuards } = require("./guards");
 
 const MAX_REPORTS_PER_DAY = 5;
 
@@ -32,64 +33,43 @@ const toReport = (row) => ({
 });
 
 function registerReportRoutes(app, { authenticate, fail, serverError }) {
-  // Read on every request, so taking the role away works at once.
-  const requireAdmin = async (req, res, next) => {
-    try {
-      const found = await pool.query("SELECT role FROM users WHERE id = $1", [req.user.id]);
-      if (found.rows[0]?.role !== "admin") return fail(res, 403, "Admins only");
-      next();
-    } catch (err) {
-      return serverError(req, res, err, "admin check failed");
-    }
-  };
-
-  // Runs `work` in one transaction; it returns a [status, error] pair to roll back, or nothing.
-  const inTransaction = async (req, res, what, work) => {
-    const client = await pool.connect();
-    try {
-      await client.query("BEGIN");
-      const problem = await work(client);
-      await client.query(problem ? "ROLLBACK" : "COMMIT");
-      if (problem) return fail(res, problem[0], problem[1]);
-      return res.status(204).end();
-    } catch (err) {
-      await client.query("ROLLBACK").catch(() => {});
-      if (err.code === "23505") return fail(res, 409, "You already reported this coupon");
-      return serverError(req, res, err, what);
-    } finally {
-      client.release();
-    }
-  };
+  const { requireAdmin, inTransaction } = createGuards({ fail, serverError });
 
   app.post("/coupons/:id/report", authenticate, async (req, res) => {
     const id = parseId(req.params.id);
     if (!id) return fail(res, 400, "Invalid coupon id");
     const { error, value } = validateReport(req.body);
     if (error) return fail(res, 400, error);
-    return inTransaction(req, res, "report coupon failed", async (client) => {
-      const found = await client.query(
-        "SELECT seller_id, status FROM coupons WHERE id = $1 FOR UPDATE",
-        [id]
-      );
-      const coupon = found.rows[0];
-      if (!coupon || coupon.status !== "listed") return [404, "Coupon is no longer available"];
-      if (coupon.seller_id === req.user.id) return [403, "You cannot report your own coupon"];
-      // Locks the reporter, so parallel reports cannot slip past the daily limit.
-      await client.query("SELECT 1 FROM users WHERE id = $1 FOR NO KEY UPDATE", [req.user.id]);
-      const recent = await client.query(
-        `SELECT count(*)::int AS n FROM reports
+    return inTransaction(
+      req,
+      res,
+      "report coupon failed",
+      async (client) => {
+        const found = await client.query(
+          "SELECT seller_id, status FROM coupons WHERE id = $1 FOR UPDATE",
+          [id]
+        );
+        const coupon = found.rows[0];
+        if (!coupon || coupon.status !== "listed") return [404, "Coupon is no longer available"];
+        if (coupon.seller_id === req.user.id) return [403, "You cannot report your own coupon"];
+        // Locks the reporter, so parallel reports cannot slip past the daily limit.
+        await client.query("SELECT 1 FROM users WHERE id = $1 FOR NO KEY UPDATE", [req.user.id]);
+        const recent = await client.query(
+          `SELECT count(*)::int AS n FROM reports
          WHERE reporter_id = $1 AND created_at > now() - interval '1 day'`,
-        [req.user.id]
-      );
-      if (recent.rows[0].n >= MAX_REPORTS_PER_DAY) {
-        return [429, "You have sent many reports today, try again tomorrow"];
-      }
-      await client.query(
-        "INSERT INTO reports (coupon_id, reporter_id, reason, note) VALUES ($1, $2, $3, $4)",
-        [id, req.user.id, value.reason, value.note]
-      );
-      await client.query("UPDATE coupons SET status = 'reported' WHERE id = $1", [id]);
-    });
+          [req.user.id]
+        );
+        if (recent.rows[0].n >= MAX_REPORTS_PER_DAY) {
+          return [429, "You have sent many reports today, try again tomorrow"];
+        }
+        await client.query(
+          "INSERT INTO reports (coupon_id, reporter_id, reason, note) VALUES ($1, $2, $3, $4)",
+          [id, req.user.id, value.reason, value.note]
+        );
+        await client.query("UPDATE coupons SET status = 'reported' WHERE id = $1", [id]);
+      },
+      "You already reported this coupon"
+    );
   });
 
   // Open reports, oldest first, or with ?status=closed the last decisions. The reporter is not

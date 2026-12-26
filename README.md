@@ -133,6 +133,10 @@ in the first two minutes:
   person per coupon, five a day. An admin reads `GET /admin/reports` and sends `/remove` or `/dismiss`; everyone else
   gets a 403. An admin sees Reported coupons under Account, with Open and Decided lists; a seller sees Under review on
   a reported listing. The role is given in the database: `UPDATE users SET role = 'admin' WHERE email = '...'`.
+- **Problem with a deal** (API; the screens are next): a buyer, or either side of an accepted swap, opens a numbered
+  case (`POST /cases`) within 30 days, one per deal and five a day. Both sides write on it (`/cases/:id/messages`);
+  an admin upholds or rejects it with a note (`/admin/cases/:id/uphold` or `/reject`), and nobody is named to the
+  other side. No money moves here, so an upheld case is a strike the admin sees.
 - **Account**: a profile header, your details as grouped rows (a tap opens an edit sheet), shortcuts to Orders and Sell, and a Sign out row.
 
 ## Why it exists
@@ -183,7 +187,7 @@ is a second guard, so two buyers cannot both get the same coupon.
 | Navigation | React Navigation 7 (stack and bottom tabs) |
 | API | Node 22, Express 5, `pg`, bcrypt, JWT, helmet, express-rate-limit |
 | Database | PostgreSQL 18 on Neon (free), schema in `server/database.sql` applied by `npm run migrate` |
-| Quality | ESLint and Prettier, 65 API tests against real Postgres, `expo-doctor`, Android and web bundle check, GitHub Actions CI |
+| Quality | ESLint and Prettier, 71 API tests against real Postgres, `expo-doctor`, Android and web bundle check, GitHub Actions CI |
 | Hosting | Vercel (web build), Render free web service (API), Neon (database) |
 | Toolchain | Node 22, pinned in `mise.toml` |
 
@@ -219,7 +223,7 @@ mise.toml           Node version pin
 
 | Area | What is in place |
 |---|---|
-| API tests | 65 tests (`server/test`) on real Postgres: validation, auth, ownership, withdraw, the buy transaction including a race for one coupon, the exchange offers (rules, accept, decline, cancel, cancellation on withdraw or sale, expiry, a race between accept, decline and a purchase) and the voucher code (never in browse, search or a pending offer; revealed to the buyer after the purchase and to each side after an accepted swap); and the category suggestion (route, validation, held-out accuracy floor); and ratings (only the two sides of a finished deal, once each, averages); pass on 2026-12-24 |
+| API tests | 71 tests (`server/test`) on real Postgres: validation, auth, ownership, withdraw, the buy transaction including a race for one coupon, the exchange offers (rules, accept, decline, cancel, cancellation on withdraw or sale, expiry, a race between accept, decline and a purchase) and the voucher code (never in browse, search or a pending offer; revealed to the buyer after the purchase and to each side after an accepted swap); and the category suggestion (route, validation, held-out accuracy floor); and ratings (only the two sides of a finished deal, once each, averages); pass on 2026-12-24 |
 | Category suggestion | `cd server && npm run eval` scores two models on 48 held-out coupons the classifier never trains on: the hand-written keyword baseline 41.7%, naive Bayes (trained on 96 labelled coupons) 60.4%, measured 2026-11-13. The test suite fails if the classifier drops below 55% or stops beating the baseline |
 | Lint and format | ESLint (app and API) clean of errors, Prettier clean on the API, 2026-10-18; two hook-dependency warnings remain in the app |
 | Build check | `npm run check` (lint, `expo-doctor`, Android Hermes and web bundles) passed on 2026-10-18 |
@@ -331,7 +335,7 @@ compute-hours a month, far above a demo.
 
 **Live check 2026-12-24 (production API, demo accounts):** rating a purchase returned 201, rating it again 409, six stars 400 and no sign-in 401; the seller's average and note then appeared on the listing and the coupon page. **Not covered by that check:** rating a swap was covered by the API tests and a browser run against a local API only.
 
-**Reached:** live on free tiers (2026-10-18) on an own API and database; the live site was exercised end to end in a browser (sign in, browse, buy, profile, reload, withdraw); 65 API tests and CI; exchange offers added and checked on the live site 2026-10-23; voucher codes added 2026-11-10; category suggestion added 2026-11-13; ratings added 2026-12-24. **Not reached:** a run on a physical phone.
+**Reached:** live on free tiers (2026-10-18) on an own API and database; the live site was exercised end to end in a browser (sign in, browse, buy, profile, reload, withdraw); 71 API tests and CI; exchange offers added and checked on the live site 2026-10-23; voucher codes added 2026-11-10; category suggestion added 2026-11-13; ratings added 2026-12-24. **Not reached:** a run on a physical phone.
 
 **Known limitations**
 
