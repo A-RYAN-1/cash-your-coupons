@@ -172,3 +172,17 @@ CREATE TABLE IF NOT EXISTS case_events (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS case_events_case_idx ON case_events (case_id, number);
+
+-- Who an admin may read and decide for. The demo admin's password is public, so it sees a report
+-- or a case only when both people on it are demo accounts; any other admin sees all.
+CREATE OR REPLACE FUNCTION admin_sees(viewer UUID, one UUID, two UUID) RETURNS BOOLEAN
+LANGUAGE sql STABLE AS $$
+  SELECT EXISTS (
+    SELECT 1 FROM users v
+    WHERE v.id = viewer AND v.role = 'admin'
+      AND (v.email <> 'admin-demo@cashyourcoupons.app'
+        OR (SELECT count(*) FROM users WHERE id IN (one, two) AND email IN (
+              'seller-demo@cashyourcoupons.app', 'buyer-demo@cashyourcoupons.app',
+              'admin-demo@cashyourcoupons.app')) = 2)
+  )
+$$;

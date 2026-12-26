@@ -1,10 +1,11 @@
-// Creates the two public demo accounts and a catalogue of demo coupons across every category for the seller. Never deletes:
-// it adds the accounts and the coupons that are missing or have expired. Run: npm run seed
+// Creates the public demo accounts (seller, buyer, admin), one open report and one open case, and a catalogue of demo coupons across every category for the seller. Never deletes:
+// it adds what is missing or has expired. Runs at every API start, and by hand: npm run seed
 const bcrypt = require("bcrypt");
 const pool = require("./db");
 
 const SELLER = "seller-demo@cashyourcoupons.app";
 const BUYER = "buyer-demo@cashyourcoupons.app";
+const ADMIN = "admin-demo@cashyourcoupons.app";
 const PASSWORD = "demo-pass-123";
 
 const days = (n) => new Date(Date.now() + n * 24 * 60 * 60 * 1000).toISOString();
@@ -254,19 +255,51 @@ const BUYER_COUPONS = [
   },
 ];
 
+// One statement each, so a sample is written whole or not at all. $1 seller, $2 buyer, $3 expiry.
+const SAMPLE_REPORT = `
+  WITH c AS (
+    INSERT INTO coupons (seller_id, name, value, details, category, expiry_date, status)
+    SELECT $1::uuid, 'Cafe Nook 200 off', 200, 'Any drink and snack above 500', 'Food', $3, 'reported'
+    WHERE NOT EXISTS (SELECT 1 FROM reports r JOIN coupons x ON x.id = r.coupon_id
+                      WHERE r.status = 'open' AND r.reporter_id = $2 AND x.seller_id = $1)
+    RETURNING id)
+  INSERT INTO reports (coupon_id, reporter_id, reason, note)
+  SELECT id, $2::uuid, 'fake', 'Sample report: the shop says it never issued this offer' FROM c`;
+
+const SAMPLE_CASE = `
+  WITH c AS (
+    INSERT INTO coupons (seller_id, name, value, details, category, expiry_date, status)
+    SELECT $1::uuid, 'Gadget Hub 400 off', 400, 'Accessories above 1500', 'Electronics', $3, 'sold'
+    WHERE NOT EXISTS (SELECT 1 FROM cases
+                      WHERE status = 'open' AND opener_id = $2 AND other_id = $1)
+    RETURNING id, name, value),
+  p AS (
+    INSERT INTO purchases (coupon_id, buyer_id, seller_id, coupon_name, coupon_value)
+    SELECT id, $2::uuid, $1::uuid, name, value FROM c
+    RETURNING id, coupon_id),
+  k AS (
+    INSERT INTO cases (purchase_id, coupon_id, opener_id, other_id, reason)
+    SELECT id, coupon_id, $2::uuid, $1::uuid, 'used' FROM p
+    RETURNING id)
+  INSERT INTO case_events (case_id, author_id, kind, body)
+  SELECT id, $2::uuid, 'opened', 'Sample case: the code was already used at checkout' FROM k`;
+
 async function ensureUser(email, name, hash) {
   await pool.query(
-    "INSERT INTO users (email, password, name) VALUES ($1, $2, $3) ON CONFLICT (email) DO NOTHING",
+    `INSERT INTO users (email, password, name) VALUES ($1, $2, $3)
+     ON CONFLICT (email) DO UPDATE SET password = EXCLUDED.password`,
     [email, hash, name]
   );
   const result = await pool.query("SELECT id FROM users WHERE email = $1", [email]);
   return result.rows[0].id;
 }
 
-(async () => {
+async function seedDemo() {
   const hash = await bcrypt.hash(PASSWORD, 10);
   const sellerId = await ensureUser(SELLER, "Demo Seller", hash);
   const buyerId = await ensureUser(BUYER, "Demo Buyer", hash);
+  const adminId = await ensureUser(ADMIN, "Demo Admin", hash);
+  await pool.query("UPDATE users SET role = 'admin' WHERE id = $1", [adminId]);
 
   let added = 0;
   let kept = 0;
@@ -288,9 +321,22 @@ async function ensureUser(email, name, hash) {
     }
     kept += coupons.length - coupons.filter((c) => !have.has(c.name)).length;
   }
-  console.log(`demo accounts ready, ${added} coupons added, ${kept} already listed`);
-  await pool.end();
-})().catch((err) => {
-  console.error("seed failed:", err.message);
-  process.exit(1);
-});
+  // So the admin always has something open to look at and decide.
+  await pool.query(SAMPLE_REPORT, [sellerId, buyerId, days(20)]);
+  await pool.query(SAMPLE_CASE, [sellerId, buyerId, days(20)]);
+  return { added, kept };
+}
+
+module.exports = { seedDemo };
+
+if (require.main === module) {
+  seedDemo()
+    .then(({ added, kept }) => {
+      console.log(`demo accounts ready, ${added} coupons added, ${kept} already listed`);
+    })
+    .catch((err) => {
+      console.error("seed failed:", err.message);
+      process.exitCode = 1;
+    })
+    .finally(() => pool.end());
+}

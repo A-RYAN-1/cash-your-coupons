@@ -83,8 +83,10 @@ function registerReportRoutes(app, { authenticate, fail, serverError }) {
                 (SELECT count(*)::int FROM coupons
                  WHERE seller_id = c.seller_id AND status = 'removed') AS seller_removals
          FROM reports r JOIN coupons c ON c.id = r.coupon_id
-         WHERE ${closed ? "r.status <> 'open' ORDER BY r.resolved_at DESC" : "r.status = 'open' ORDER BY r.created_at ASC"}, r.id ASC
-         LIMIT 100`
+         WHERE admin_sees($1, r.reporter_id, c.seller_id)
+           AND ${closed ? "r.status <> 'open' ORDER BY r.resolved_at DESC" : "r.status = 'open' ORDER BY r.created_at ASC"}, r.id ASC
+         LIMIT 100`,
+        [req.user.id]
       );
       res.json(result.rows.map(toReport));
     } catch (err) {
@@ -100,8 +102,9 @@ function registerReportRoutes(app, { authenticate, fail, serverError }) {
     if (!id || !decision) return fail(res, 400, "Invalid report id or decision");
     return inTransaction(req, res, "decide report failed", async (client) => {
       const locked = await client.query(
-        "SELECT id FROM coupons WHERE id = (SELECT coupon_id FROM reports WHERE id = $1) FOR UPDATE",
-        [id]
+        `SELECT id FROM coupons WHERE id = (SELECT coupon_id FROM reports
+           WHERE id = $1 AND admin_sees($2, reporter_id, coupons.seller_id)) FOR UPDATE`,
+        [id, req.user.id]
       );
       if (locked.rowCount === 0) return [404, "Report not found"];
       const closed = await client.query(

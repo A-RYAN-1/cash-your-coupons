@@ -62,14 +62,19 @@ is a React Native client built with Expo that talks to it through one small modu
 
 ## Try it live
 
-Open **https://cash-your-coupons.vercel.app** and sign in with the public demo account:
+Open **https://cash-your-coupons.vercel.app** and sign in with a public demo account:
 
-| Email | Password |
-|---|---|
-| `buyer-demo@cashyourcoupons.app` | `demo-pass-123` |
+| Who | Email | Password |
+|---|---|---|
+| Buyer | `buyer-demo@cashyourcoupons.app` | `demo-pass-123` |
+| Seller | `seller-demo@cashyourcoupons.app` | `demo-pass-123` |
+| Admin | `admin-demo@cashyourcoupons.app` | `demo-pass-123` |
+
+The demo admin reads and decides reports and problem cases between the demo accounts only; what other
+people write is never shown to it. One sample report and one sample case are put back each time the API starts.
 
 It is a shared demo: anyone can sign in, and a purchase removes that coupon for everyone until the
-demo data is reset (see [Run it locally](#run-it-locally), `npm run seed` in `server/`). The first request after the API has been idle can take about a minute, because the free Render plan sleeps. Things to try
+API next starts and tops up the demo data. The first request after the API has been idle can take about a minute, because the free Render plan sleeps. Things to try
 in the first two minutes:
 
 1. On **Buy**, see the demo seller's coupons in rails (expiring soon, biggest value, just listed) with the full list below, and use the search box and the filter.
@@ -79,6 +84,7 @@ in the first two minutes:
 5. Open **Exchange**, enter a category such as Food or a price, and search other users' coupons. Press **Offer a swap** on a match: a sheet lists your own coupons with how their value compares; pick one.
 6. In **Orders**, press **Rate seller** on a purchase to see the rating sheet. A sent rating cannot be changed.
 7. Sign in as the other demo account, open **Orders**, then **Offers**, and accept or decline the swap.
+8. Sign in as the admin, open **Account**, then Reported coupons (Keep or Remove) and Problems with deals (decide the case with a note).
 
 <table>
   <tr>
