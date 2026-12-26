@@ -139,7 +139,7 @@ function registerCaseRoutes(app, { authenticate, fail, serverError }) {
     try {
       const found = await pool.query(
         `${CASE_SELECT} WHERE k.id = $1 AND ($2::uuid IN (k.opener_id, k.other_id)
-           OR EXISTS (SELECT 1 FROM users WHERE id = $2::uuid AND role = 'admin'))`,
+           OR admin_sees($2::uuid, k.opener_id, k.other_id))`,
         [id, req.user.id]
       );
       // Someone else's case answers like a missing one.
@@ -169,8 +169,12 @@ function registerCaseRoutes(app, { authenticate, fail, serverError }) {
       if (!kase) return [404, "Case not found"];
       const side = isSide(kase, req.user.id);
       if (!side) {
-        const found = await client.query("SELECT role FROM users WHERE id = $1", [req.user.id]);
-        if (found.rows[0]?.role !== "admin") return [404, "Case not found"];
+        const found = await client.query("SELECT admin_sees($1, $2, $3) AS sees", [
+          req.user.id,
+          kase.opener_id,
+          kase.other_id,
+        ]);
+        if (!found.rows[0].sees) return [404, "Case not found"];
       }
       if (kase.status !== "open") return [409, "This case is closed"];
       if (side) {
@@ -208,8 +212,10 @@ function registerCaseRoutes(app, { authenticate, fail, serverError }) {
     try {
       const result = await pool.query(
         `${CASE_SELECT}
-         WHERE ${closed ? "k.status <> 'open' ORDER BY k.resolved_at DESC" : "k.status = 'open' ORDER BY k.created_at ASC"}, k.id ASC
-         LIMIT 100`
+         WHERE admin_sees($1, k.opener_id, k.other_id)
+           AND ${closed ? "k.status <> 'open' ORDER BY k.resolved_at DESC" : "k.status = 'open' ORDER BY k.created_at ASC"}, k.id ASC
+         LIMIT 100`,
+        [req.user.id]
       );
       res.json(result.rows.map((row) => toCase(row, "admin")));
     } catch (err) {
@@ -229,6 +235,12 @@ function registerCaseRoutes(app, { authenticate, fail, serverError }) {
       const kase = await lockCase(client, id);
       if (!kase) return [404, "Case not found"];
       if (isSide(kase, req.user.id)) return [403, "Another admin has to decide your own case"];
+      const found = await client.query("SELECT admin_sees($1, $2, $3) AS sees", [
+        req.user.id,
+        kase.opener_id,
+        kase.other_id,
+      ]);
+      if (!found.rows[0].sees) return [404, "Case not found"];
       if (kase.status !== "open") return [409, "This case is closed"];
       await client.query(
         `UPDATE cases SET status = $2, decision_note = $3, resolved_at = now(), resolved_by = $4
