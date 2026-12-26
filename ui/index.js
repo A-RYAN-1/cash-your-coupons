@@ -6,6 +6,8 @@ export { Sheet } from "./Sheet";
 export { SellerTrust } from "./SellerTrust";
 export { RatingSheet } from "./RatingSheet";
 export { ReportSheet, REPORT_REASONS } from "./ReportSheet";
+export { CaseSheet, CASE_REASONS } from "./CaseSheet";
+export { CaseStatus } from "./CaseStatus";
 export { ListGroup } from "./ListRow";
 export { SwapSheet } from "./SwapSheet";
 export { Stepper } from "./Stepper";

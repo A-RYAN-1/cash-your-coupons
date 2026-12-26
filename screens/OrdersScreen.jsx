@@ -1,10 +1,12 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useCallback } from "react";
 import { RefreshControl, StyleSheet, View } from "react-native";
+import { useFocusEffect } from "@react-navigation/native";
 import {
   listMyCoupons,
   listPurchases,
   listSales,
   listExchanges,
+  listCases,
   withdrawCoupon,
   acceptExchange,
   declineExchange,
@@ -13,6 +15,7 @@ import {
 import { showError, showSuccess, confirmAction } from "../notify";
 import {
   Button,
+  CaseSheet,
   CouponCard,
   EmptyState,
   ErrorState,
@@ -48,8 +51,37 @@ const RateAction = ({ given, who, onPress }) =>
     />
   );
 
+// A case can be opened for this long after a deal (server/cases.js).
+const CASE_DAYS = 30;
+const recent = (date) => Date.now() - new Date(date) < CASE_DAYS * 86400000;
+
+// The case on a deal if there is one, else the way to open one while the deal is recent. A seller
+// cannot open one, so `onOpen` is left out on a sale.
+const ProblemAction = ({ found, onShow, onOpen }) => {
+  if (found) {
+    return (
+      <Button
+        small
+        variant="secondary"
+        icon="chatbubbles-outline"
+        label={`Case ${found.ticket}`}
+        onPress={() => onShow(found)}
+      />
+    );
+  }
+  return onOpen ? (
+    <Button
+      small
+      variant="secondary"
+      icon="alert-circle-outline"
+      label="Report a problem"
+      onPress={onOpen}
+    />
+  ) : null;
+};
+
 // One exchange offer, worded from the viewer's side, with the actions that side may take.
-const OfferCard = ({ offer, onAnswer, onRate }) => {
+const OfferCard = ({ offer, onAnswer, onRate, found, onShow, onProblem }) => {
   const sent = offer.role === "offered";
   const give = sent ? offer.offered : offer.requested;
   const get = sent ? offer.requested : offer.offered;
@@ -110,17 +142,32 @@ const OfferCard = ({ offer, onAnswer, onRate }) => {
       tone={STATUS_TONE[offer.status]}
       action={
         offer.status === "accepted" ? (
-          <RateAction
-            given={offer.myRating}
-            who="swap"
-            onPress={() =>
-              onRate({
-                deal: { exchangeId: offer.id },
-                who: "other person",
-                name: get.name,
-              })
-            }
-          />
+          <View style={styles.actions}>
+            <RateAction
+              given={offer.myRating}
+              who="swap"
+              onPress={() =>
+                onRate({
+                  deal: { exchangeId: offer.id },
+                  who: "other person",
+                  name: get.name,
+                })
+              }
+            />
+            <ProblemAction
+              found={found}
+              onShow={onShow}
+              onOpen={
+                recent(offer.resolvedAt)
+                  ? () =>
+                      onProblem({
+                        deal: { exchangeId: offer.id },
+                        name: get.name,
+                      })
+                  : null
+              }
+            />
+          </View>
         ) : (
           pendingActions
         )
@@ -131,7 +178,7 @@ const OfferCard = ({ offer, onAnswer, onRate }) => {
   );
 };
 
-const OrdersScreen = () => {
+const OrdersScreen = ({ navigation }) => {
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
   const [bought, setBought] = useState([]);
@@ -141,15 +188,19 @@ const OrdersScreen = () => {
   const [tab, setTab] = useState("bought");
   const [refreshing, setRefreshing] = useState(false);
   const [rating, setRating] = useState(null);
+  const [cases, setCases] = useState([]);
+  const [problem, setProblem] = useState(null);
 
   const load = useCallback(async () => {
     try {
-      const [purchases, sales, listed, exchanges] = await Promise.all([
+      const [purchases, sales, listed, exchanges, opened] = await Promise.all([
         listPurchases(),
         listSales(),
         listMyCoupons(),
         listExchanges(),
+        listCases(),
       ]);
+      setCases(opened);
       setFailed(false);
       setBought(purchases);
       setSold(sales);
@@ -163,11 +214,12 @@ const OrdersScreen = () => {
     }
   }, []);
 
-  useEffect(() => {
-    // Load on mount; the loader sets state only after the requests return.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    load();
-  }, [load]);
+  // Also on return from a case, so a new or closed one shows.
+  useFocusEffect(
+    useCallback(() => {
+      load();
+    }, [load]),
+  );
 
   const refresh = async () => {
     setRefreshing(true);
@@ -204,6 +256,10 @@ const OrdersScreen = () => {
     }
     await load();
   };
+
+  const show = (found) => navigation.navigate("Case", { id: found.id });
+  // A sale and a purchase are the same row, so both sides find the case by its id.
+  const caseOn = (key, id) => cases.find((found) => found[key] === id);
 
   const pending = offers.filter((offer) => offer.status === "pending").length;
 
@@ -260,17 +316,32 @@ const OrdersScreen = () => {
                 status="Paid"
                 tone="good"
                 action={
-                  <RateAction
-                    given={purchase.myRating}
-                    who="seller"
-                    onPress={() =>
-                      setRating({
-                        deal: { purchaseId: purchase.id },
-                        who: "seller",
-                        name: purchase.couponName,
-                      })
-                    }
-                  />
+                  <View style={styles.actions}>
+                    <RateAction
+                      given={purchase.myRating}
+                      who="seller"
+                      onPress={() =>
+                        setRating({
+                          deal: { purchaseId: purchase.id },
+                          who: "seller",
+                          name: purchase.couponName,
+                        })
+                      }
+                    />
+                    <ProblemAction
+                      found={caseOn("purchaseId", purchase.id)}
+                      onShow={show}
+                      onOpen={
+                        recent(purchase.createdAt)
+                          ? () =>
+                              setProblem({
+                                deal: { purchaseId: purchase.id },
+                                name: purchase.couponName,
+                              })
+                          : null
+                      }
+                    />
+                  </View>
                 }
                 code={
                   purchase.voucherCode
@@ -337,17 +408,23 @@ const OrdersScreen = () => {
                 status="Sold"
                 tone="good"
                 action={
-                  <RateAction
-                    given={sale.myRating}
-                    who="buyer"
-                    onPress={() =>
-                      setRating({
-                        deal: { purchaseId: sale.id },
-                        who: "buyer",
-                        name: sale.couponName,
-                      })
-                    }
-                  />
+                  <View style={styles.actions}>
+                    <RateAction
+                      given={sale.myRating}
+                      who="buyer"
+                      onPress={() =>
+                        setRating({
+                          deal: { purchaseId: sale.id },
+                          who: "buyer",
+                          name: sale.couponName,
+                        })
+                      }
+                    />
+                    <ProblemAction
+                      found={caseOn("purchaseId", sale.id)}
+                      onShow={show}
+                    />
+                  </View>
                 }
               />
             ))
@@ -364,6 +441,9 @@ const OrdersScreen = () => {
               offer={offer}
               onAnswer={answer}
               onRate={setRating}
+              found={caseOn("exchangeId", offer.id)}
+              onShow={show}
+              onProblem={setProblem}
             />
           ))
         )}
@@ -377,12 +457,27 @@ const OrdersScreen = () => {
           load();
         }}
       />
+      <CaseSheet
+        key={problem ? Object.values(problem.deal)[0] : "no-problem"}
+        target={problem}
+        onClose={() => setProblem(null)}
+        onDone={(made) => {
+          setProblem(null);
+          show(made);
+        }}
+      />
     </Screen>
   );
 };
 
 const styles = StyleSheet.create({
-  actions: { flexDirection: "row", gap: space.sm },
+  actions: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "flex-end",
+    flexShrink: 1,
+    gap: space.sm,
+  },
 });
 
 export default OrdersScreen;
