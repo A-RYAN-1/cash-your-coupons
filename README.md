@@ -97,7 +97,7 @@ in the first two minutes:
   </tr>
   <tr>
     <td width="50%"><img src="docs/images/offers.png" alt="Orders, Offers tab: a declined and a swapped offer as history cards"><p align="center"><sub>Offers: the owner accepts or declines a swap (<a href="#features">features</a>)</sub></p></td>
-    <td width="50%"><img src="docs/images/account.png" alt="Account: a profile header, grouped rows for name, gender, age, phone, address and date of birth, shortcuts to Orders and Sell, and a Sign out row"><p align="center"><sub>Account: details as grouped rows (a tap opens the edit sheet), shortcuts and Sign out (<a href="#features">features</a>)</sub></p></td>
+    <td width="50%"><img src="docs/images/account.png" alt="Account: a profile header, grouped rows for name, gender, age, phone, address and date of birth, shortcuts to Orders and Sell, links to help, terms and privacy, and a Sign out row"><p align="center"><sub>Account: details as grouped rows (a tap opens the edit sheet), shortcuts, the help, terms and privacy links, and Sign out (<a href="#features">features</a>)</sub></p></td>
   </tr>
   <tr>
     <td width="50%"><img src="docs/images/reset.png" alt="Reset your password: email, the code from the email and a new password"><p align="center"><sub>Reset: a forgotten password is changed with a code mailed to the account (<a href="#features">features</a>)</sub></p></td>
