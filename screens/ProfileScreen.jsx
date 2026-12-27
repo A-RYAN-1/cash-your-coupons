@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from "react";
 import { RefreshControl, StyleSheet, Text, View } from "react-native";
 import { getProfile, saveProfile, logout } from "../api";
 import { showError, showSuccess } from "../notify";
+import { LEGAL_PAGES, openPage } from "../ui/legal";
 import {
   Button,
   Card,
@@ -176,6 +177,15 @@ const ProfileScreen = ({ navigation }) => {
                 ]
               : []),
           ]}
+        />
+
+        <ListGroup
+          title="ABOUT"
+          rows={LEGAL_PAGES.map(([name, label, icon]) => ({
+            icon,
+            label,
+            onPress: () => openPage(name),
+          }))}
         />
 
         <ListGroup

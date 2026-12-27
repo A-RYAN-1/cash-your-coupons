@@ -153,6 +153,7 @@ in the first two minutes:
   `DELETE /me` (password required) erases your personal details, withdraws your listings and ends every session; sales and
   purchases stay because the other side relies on them. It is refused while a case or report is open, and for the demo accounts.
   These two are in the API; the app has no screen for them yet.
+- **Help, terms and privacy:** [help](https://cash-your-coupons.vercel.app/help.html), [terms](https://cash-your-coupons.vercel.app/terms.html) and [privacy](https://cash-your-coupons.vercel.app/privacy.html) are readable without signing in, with a named grievance contact. They are linked from the sign-in screen and Account.
 
 ## Why it exists
 
