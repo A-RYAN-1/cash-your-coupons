@@ -4,6 +4,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { login, register, requestResetCode, resetPassword } from "../api";
 import { showError, showSuccess } from "../notify";
 import { Button, Card, Field } from "../ui";
+import { LEGAL_PAGES, openPage } from "../ui/legal";
 import { MAX_WIDTH, space, type, useTheme } from "../theme";
 
 const LoginScreen = () => {
@@ -151,6 +152,19 @@ const LoginScreen = () => {
             disabled={busy}
           />
         </Card>
+
+        <View style={styles.pages}>
+          {LEGAL_PAGES.map(([name, label]) => (
+            <Text
+              key={name}
+              style={[type.caption, styles.page, { color: t.muted }]}
+              accessibilityRole="link"
+              onPress={() => openPage(name)}
+            >
+              {label}
+            </Text>
+          ))}
+        </View>
       </View>
     </SafeAreaView>
   );
@@ -166,6 +180,8 @@ const styles = StyleSheet.create({
   },
   lead: { marginTop: space.xs, marginBottom: space.lg },
   form: { gap: space.md },
+  pages: { flexDirection: "row", justifyContent: "center", gap: space.lg },
+  page: { paddingVertical: space.md, textDecorationLine: "underline" },
 });
 
 export default LoginScreen;
