@@ -1,8 +1,15 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { RefreshControl, StyleSheet, Text, View } from "react-native";
-import { getProfile, saveProfile, logout } from "../api";
+import {
+  deleteAccount,
+  exportData,
+  getProfile,
+  logout,
+  saveProfile,
+} from "../api";
 import { showError, showSuccess } from "../notify";
 import { LEGAL_PAGES, openPage } from "../ui/legal";
+import { saveJson } from "../ui/saveFile";
 import {
   Button,
   Card,
@@ -47,6 +54,9 @@ const ProfileScreen = ({ navigation }) => {
   const [refreshing, setRefreshing] = useState(false);
   const [editing, setEditing] = useState(null);
   const [saving, setSaving] = useState(false);
+  // null while the delete sheet is closed, else the password typed so far
+  const [password, setPassword] = useState(null);
+  const [deleting, setDeleting] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -84,6 +94,25 @@ const ProfileScreen = ({ navigation }) => {
       showError(error.message);
     } finally {
       setSaving(false);
+    }
+  };
+
+  const download = async () => {
+    try {
+      await saveJson("cash-your-coupons-data.json", await exportData());
+    } catch (error) {
+      showError(error.message);
+    }
+  };
+
+  const remove = async () => {
+    setDeleting(true);
+    try {
+      await deleteAccount(password);
+      showSuccess("Account deleted.");
+    } catch (error) {
+      showError(error.message);
+      setDeleting(false);
     }
   };
 
@@ -189,6 +218,23 @@ const ProfileScreen = ({ navigation }) => {
         />
 
         <ListGroup
+          title="YOUR DATA"
+          rows={[
+            {
+              icon: "download-outline",
+              label: "Download my data",
+              onPress: download,
+            },
+            {
+              icon: "trash-outline",
+              label: "Delete account",
+              danger: true,
+              onPress: () => setPassword(""),
+            },
+          ]}
+        />
+
+        <ListGroup
           rows={[
             {
               icon: "log-out-outline",
@@ -237,6 +283,43 @@ const ProfileScreen = ({ navigation }) => {
                 maxLength={key === "dob" ? 10 : undefined}
               />
             ))}
+        </View>
+      </Sheet>
+
+      <Sheet
+        visible={password !== null}
+        title="Delete account"
+        onClose={() => setPassword(null)}
+        footer={
+          <View style={styles.footer}>
+            <Button
+              label="Keep my account"
+              variant="secondary"
+              onPress={() => setPassword(null)}
+              disabled={deleting}
+            />
+            <Button
+              label="Delete account"
+              variant="danger"
+              onPress={remove}
+              loading={deleting}
+              disabled={!password}
+            />
+          </View>
+        }
+      >
+        <View style={styles.form}>
+          <Text style={[type.body, { color: t.text }]}>
+            Your details and unsold coupon codes are erased and you are signed
+            out. Open swap offers are cancelled. This cannot be undone.
+          </Text>
+          <Field
+            label="Password"
+            value={password ?? ""}
+            onChangeText={setPassword}
+            secureTextEntry
+            autoCapitalize="none"
+          />
         </View>
       </Sheet>
     </Screen>

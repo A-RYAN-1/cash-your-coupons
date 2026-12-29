@@ -92,6 +92,13 @@ export const resetPassword = (email, code, password) =>
 export const getProfile = () => request("/me");
 export const saveProfile = (profile) => request("/me", { method: "PUT", body: profile });
 
+// The account holder's own data: a full copy, or deletion, which also ends the session here.
+export const exportData = () => request("/me/export");
+export const deleteAccount = async (password) => {
+  await request("/me", { method: "DELETE", body: { password } });
+  await logout();
+};
+
 // Other people's listings, soonest expiry first. With a category and/or a value, a listing
 // matches when it has either one.
 export function listCoupons({ category, value } = {}) {

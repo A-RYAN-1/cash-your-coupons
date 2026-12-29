@@ -33,7 +33,7 @@
   </a>
 </p>
 
-<p align="center"><sub>Last updated: 2026-12-27 &middot; Live on free tiers (Vercel for the web build, Render for the API, Neon for Postgres); also runs in Expo Go</sub></p>
+<p align="center"><sub>Last updated: 2026-12-29 &middot; Live on free tiers (Vercel for the web build, Render for the API, Neon for Postgres); also runs in Expo Go</sub></p>
 
 ---
 
@@ -97,7 +97,7 @@ in the first two minutes:
   </tr>
   <tr>
     <td width="50%"><img src="docs/images/offers.png" alt="Orders, Offers tab: a declined and a swapped offer as history cards"><p align="center"><sub>Offers: the owner accepts or declines a swap (<a href="#features">features</a>)</sub></p></td>
-    <td width="50%"><img src="docs/images/account.png" alt="Account: a profile header, grouped rows for name, gender, age, phone, address and date of birth, shortcuts to Orders and Sell, links to help, terms and privacy, and a Sign out row"><p align="center"><sub>Account: details as grouped rows (a tap opens the edit sheet), shortcuts, the help, terms and privacy links, and Sign out (<a href="#features">features</a>)</sub></p></td>
+    <td width="50%"><img src="docs/images/account.png" alt="Account: a profile header, grouped rows for name, gender, age, phone, address and date of birth, shortcuts to Orders and Sell, links to help, terms and privacy, and rows to download your data or delete the account"><p align="center"><sub>Account: details as grouped rows (a tap opens the edit sheet), shortcuts, the help, terms and privacy links, your data, and Sign out (<a href="#features">features</a>)</sub></p></td>
   </tr>
   <tr>
     <td width="50%"><img src="docs/images/reset.png" alt="Reset your password: email, the code from the email and a new password"><p align="center"><sub>Reset: a forgotten password is changed with a code mailed to the account (<a href="#features">features</a>)</sub></p></td>
@@ -152,7 +152,7 @@ in the first two minutes:
 - **Your data:** `GET /me/export` returns everything the service holds about you, without naming the other person in any deal.
   `DELETE /me` (password required) erases your personal details, withdraws your listings and ends every session; sales and
   purchases stay because the other side relies on them. It is refused while a case or report is open, and for the demo accounts.
-  These two are in the API; the app has no screen for them yet.
+  Account has a row for each: the web build downloads a JSON file, a phone opens the share sheet, and deleting asks for the password first.
 - **Help, terms and privacy:** [help](https://cash-your-coupons.vercel.app/help.html), [terms](https://cash-your-coupons.vercel.app/terms.html) and [privacy](https://cash-your-coupons.vercel.app/privacy.html) are readable without signing in, with a named grievance contact. They are linked from the sign-in screen and Account.
 
 ## Why it exists
