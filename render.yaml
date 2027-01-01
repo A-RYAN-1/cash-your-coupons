@@ -18,3 +18,7 @@ services:
         value: https://cash-your-coupons.vercel.app
       - key: DATABASE_SSL
         value: "true"
+      - key: CLOUDFLARE_ACCOUNT_ID
+        sync: false
+      - key: CLOUDFLARE_AI_TOKEN
+        sync: false

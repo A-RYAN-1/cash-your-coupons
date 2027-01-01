@@ -173,4 +173,5 @@ module.exports = {
   validateRating,
   validateReport,
   parseId,
+  hasControlCharacter,
 };

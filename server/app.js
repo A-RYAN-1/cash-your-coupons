@@ -6,7 +6,16 @@ const rateLimit = require("express-rate-limit");
 const jwt = require("jsonwebtoken");
 const bcrypt = require("bcrypt");
 const pool = require("./db");
-const { JWT_SECRET, JWT_EXPIRES_IN, CORS_ORIGINS, BREVO_API_KEY, MAIL_FROM } = require("./config");
+const {
+  JWT_SECRET,
+  JWT_EXPIRES_IN,
+  CORS_ORIGINS,
+  BREVO_API_KEY,
+  MAIL_FROM,
+  CLOUDFLARE_ACCOUNT_ID,
+  CLOUDFLARE_AI_TOKEN,
+  EXTRACT_MODEL,
+} = require("./config");
 const {
   CATEGORIES,
   validateCredentials,
@@ -23,6 +32,7 @@ const { registerCaseRoutes } = require("./cases");
 const { registerAccountRoutes } = require("./account");
 const { registerRecoveryRoutes } = require("./recovery");
 const { createMailer } = require("./mailer");
+const { registerExtractRoutes, createReader } = require("./extract");
 
 // The code itself is never selected for a listing other people can see, only whether one exists.
 const COUPON_COLUMNS =
@@ -57,13 +67,21 @@ function createApp({
   apiLimit = 300,
   listingLimit = 30,
   mailer = createMailer({ apiKey: BREVO_API_KEY, senderEmail: MAIL_FROM }),
+  reader = createReader({
+    accountId: CLOUDFLARE_ACCOUNT_ID,
+    token: CLOUDFLARE_AI_TOKEN,
+    model: EXTRACT_MODEL,
+  }),
+  extractLimit = 10,
 } = {}) {
   const app = express();
   app.set("trust proxy", 1);
   app.disable("x-powered-by");
   app.use(helmet());
   app.use(cors({ origin: CORS_ORIGINS }));
-  app.use(express.json({ limit: "50kb" }));
+  // Screenshots are larger, so that route parses its own body after the sign-in check.
+  const json = express.json({ limit: "50kb" });
+  app.use((req, res, next) => (req.path === "/coupons/extract" ? next() : json(req, res, next)));
 
   // Request id on every request and one log line per response.
   app.use((req, res, next) => {
@@ -280,6 +298,8 @@ function createApp({
       return serverError(req, res, err, "list coupons failed");
     }
   });
+
+  registerExtractRoutes(app, { authenticate, reader, userLimit: extractLimit });
 
   app.get("/coupons/mine", authenticate, async (req, res) => {
     try {
