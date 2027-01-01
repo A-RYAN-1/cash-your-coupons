@@ -41,8 +41,8 @@ function findDate(text) {
 // The baseline the model has to beat: rules only, no service.
 function parseRules(text) {
   const amount = /(?:₹|\brs\.?|\binr)\s*([\d,]+)/i.exec(text);
-  const code = /\bcode(?:\s+is)?\s*[:-]?\s*([A-Z0-9][A-Z0-9-]{3,})\b/i.exec(text);
-  const name = /^\s*([A-Z][A-Za-z]+(?:[A-Z][a-z]+)*)\s*[:-]/.exec(text);
+  const code = /\bcode(?: is)?[ \t]*(?:[:-][ \t]*)?([A-Z0-9][A-Z0-9-]{3,})\b/i.exec(text);
+  const name = /^\s*([A-Z][A-Za-z]+)\s*[:-]/.exec(text);
   return {
     name: name?.[1] ?? null,
     value: amount ? Number(amount[1].replace(/,/g, "")) : null,
