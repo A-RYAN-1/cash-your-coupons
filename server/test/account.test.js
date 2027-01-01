@@ -4,6 +4,7 @@ const assert = require("node:assert/strict");
 const request = require("supertest");
 
 process.env.JWT_SECRET = process.env.JWT_SECRET || "t".repeat(40);
+process.env.VOUCHER_KEY = process.env.VOUCHER_KEY || "0".repeat(64);
 process.env.DATABASE_URL =
   process.env.DATABASE_URL || "postgres://postgres:postgres@localhost:5433/coupons";
 
@@ -73,7 +74,7 @@ test("deleting erases the person, keeps the buyer's code and frees the email", a
   assert.equal(byId[open].status, "withdrawn");
   assert.equal(byId[open].voucher_code, null);
   assert.equal(byId[open].details, "");
-  assert.equal(byId[sold].voucher_code, "CODE-1");
+  assert.match(byId[sold].voucher_code, /^enc1:/);
   await register("d-seller");
 });
 

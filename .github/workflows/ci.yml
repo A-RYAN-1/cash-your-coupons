@@ -30,6 +30,7 @@ jobs:
     env:
       DATABASE_URL: postgres://postgres:postgres@localhost:5432/coupons
       JWT_SECRET: ci-only-secret-0123456789abcdef0123456789abcdef
+      VOUCHER_KEY: "0000000000000000000000000000000000000000000000000000000000000000"
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7

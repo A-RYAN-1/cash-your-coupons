@@ -4,6 +4,7 @@
 // withdrawing and accepting can never deadlock.
 const pool = require("./db");
 const { parseId } = require("./validation");
+const vault = require("./vault");
 
 // $1 is the signed-in user, whose own rating of the swap comes along.
 const EXCHANGE_SELECT = `
@@ -21,7 +22,7 @@ const EXCHANGE_SELECT = `
 // that, a pending offer shows no code at all.
 const receivedCode = (row, userId) => {
   if (row.status !== "accepted") return null;
-  return row.offerer_id === userId ? row.requested_code : row.offered_code;
+  return vault.open(row.offerer_id === userId ? row.requested_code : row.offered_code);
 };
 
 const toExchange = (row, userId) => ({

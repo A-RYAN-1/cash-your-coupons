@@ -24,6 +24,7 @@ const {
   parseId,
 } = require("./validation");
 const logger = require("./logger");
+const vault = require("./vault");
 const { suggest } = require("./suggest");
 const { registerExchangeRoutes, cancelOffersOn } = require("./exchanges");
 const { registerRatingRoutes, trustColumns, toTrust } = require("./ratings");
@@ -57,7 +58,7 @@ const toPurchase = (row) => ({
   couponId: row.coupon_id,
   couponName: row.coupon_name,
   couponValue: row.coupon_value,
-  voucherCode: row.voucher_code,
+  voucherCode: vault.open(row.voucher_code),
   createdAt: row.created_at,
   myRating: row.my_stars ?? null,
 });
@@ -312,7 +313,7 @@ function createApp({
       res.json(
         result.rows.map((row) => ({
           ...toCoupon(row),
-          voucherCode: row.voucher_code,
+          voucherCode: vault.open(row.voucher_code),
           underReview: row.status === "reported",
         }))
       );
@@ -342,7 +343,7 @@ function createApp({
           value.details,
           value.category,
           value.expiryDate,
-          value.voucherCode,
+          vault.seal(value.voucherCode),
         ]
       );
       if (suggested) {
