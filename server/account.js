@@ -2,6 +2,7 @@
 const bcrypt = require("bcrypt");
 const rateLimit = require("express-rate-limit");
 const pool = require("./db");
+const vault = require("./vault");
 const { cancelOffersOn } = require("./exchanges");
 
 // Their passwords are public, so a visitor must not be able to delete them.
@@ -59,6 +60,9 @@ function registerAccountRoutes(app, { authenticate, fail, serverError }) {
       const data = {};
       for (const [key, query] of Object.entries(EXPORT)) {
         const { rows } = await pool.query(query, [req.user.id]);
+        // The codes are the person's own, so the export carries them readable.
+        for (const row of rows)
+          if (row.voucher_code) row.voucher_code = vault.open(row.voucher_code);
         data[key] = key === "profile" ? rows[0] : rows;
       }
       res.setHeader("Content-Disposition", 'attachment; filename="cash-your-coupons-data.json"');

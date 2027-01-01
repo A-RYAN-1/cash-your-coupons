@@ -13,7 +13,13 @@ if (JWT_SECRET.length < 32) {
   throw new Error("JWT_SECRET must be at least 32 characters");
 }
 
+const VOUCHER_KEY = required("VOUCHER_KEY");
+if (!/^[0-9a-fA-F]{64}$/.test(VOUCHER_KEY)) {
+  throw new Error("VOUCHER_KEY must be 64 hex characters (openssl rand -hex 32)");
+}
+
 module.exports = {
+  VOUCHER_KEY,
   DATABASE_URL: required("DATABASE_URL"),
   JWT_SECRET,
   JWT_EXPIRES_IN: process.env.JWT_EXPIRES_IN || "7d",

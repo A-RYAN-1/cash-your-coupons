@@ -38,7 +38,7 @@ ALTER TABLE coupons ADD CONSTRAINT coupons_status_check
 ALTER TABLE coupons ADD COLUMN IF NOT EXISTS voucher_code TEXT;
 ALTER TABLE coupons DROP CONSTRAINT IF EXISTS coupons_voucher_code_check;
 ALTER TABLE coupons ADD CONSTRAINT coupons_voucher_code_check
-  CHECK (voucher_code IS NULL OR char_length(voucher_code) BETWEEN 1 AND 100);
+  CHECK (voucher_code IS NULL OR char_length(voucher_code) BETWEEN 1 AND 600);
 
 -- One row per sale; the unique coupon_id means a coupon can be bought only once.
 CREATE TABLE IF NOT EXISTS purchases (

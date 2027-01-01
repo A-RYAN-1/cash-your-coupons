@@ -126,7 +126,7 @@ in the first two minutes:
 - **Sell**: list a coupon in three steps (Coupon, Price, Review) with a brand tile that updates as you type and, on the last step, a preview of the card buyers will see.
   - Categories are chips: Food, Clothes, Travel and others. "Suggest category" fills the chip from the name and details (a naive Bayes classifier in the API); the seller can change it, and nothing is saved until the coupon is listed. When the coupon is listed the API records whether the seller kept the suggestion or changed it, and `GET /coupons/suggestions/summary` shows the kept rate and the recent changes (names and categories only, never the seller).
   - Expiry is typed as DD-MM-YYYY, with one-tap shortcuts for 1 week, 1 month and 3 months.
-  - An optional voucher code (up to 100 characters). Listings show only a "Voucher code included" tag; the code itself is never sent by browse or search.
+  - An optional voucher code (up to 100 characters), stored encrypted (AES-256-GCM). Listings show only a "Voucher code included" tag; the code itself is never sent by browse or search.
 - **Read a coupon (API only, no screen yet)**: `POST /coupons/extract` takes a pasted message or a PNG, JPEG or WebP screenshot and returns brand, value, code, expiry date and a suggested category for the seller to check. Nothing is saved or logged. It reads with a vision model on Cloudflare Workers AI, which does not train on or keep what is sent; without a token, pasted text is read by plain rules and pictures are refused. Each person gets 10 reads per 15 minutes and the whole app 100 a day.
 - **Buy**: browse other users' listings, sorted by soonest expiry, with search and filters.
   - Your own listings are not shown to you.
@@ -311,6 +311,7 @@ SDK is needed. When Expo Go moves on to a newer SDK, upgrade with `npx expo inst
 |---|---|---|
 | `DATABASE_URL` | Postgres connection string | always |
 | `JWT_SECRET` | random string of 32 or more characters that signs login tokens | always |
+| `VOUCHER_KEY` | 64 hex characters that encrypt voucher codes in the database; losing it loses the codes | always |
 | `JWT_EXPIRES_IN` | how long a login lasts, default `7d` | optional |
 | `PORT` | port to listen on, default 5000 (Render sets it) | optional |
 | `CORS_ORIGINS` | comma-separated web origins allowed to call the API | when a browser app is hosted elsewhere |
