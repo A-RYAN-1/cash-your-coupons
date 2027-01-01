@@ -27,4 +27,9 @@ module.exports = {
   // Recovery mail (Brevo). Both unset: no mail is sent, the API still answers.
   BREVO_API_KEY: process.env.BREVO_API_KEY || "",
   MAIL_FROM: process.env.MAIL_FROM || "",
+
+  // Reading screenshots (Cloudflare Workers AI). Unset: pasted text uses rules, pictures answer 503.
+  CLOUDFLARE_ACCOUNT_ID: process.env.CLOUDFLARE_ACCOUNT_ID || "",
+  CLOUDFLARE_AI_TOKEN: process.env.CLOUDFLARE_AI_TOKEN || "",
+  EXTRACT_MODEL: process.env.EXTRACT_MODEL || "@cf/mistralai/mistral-small-3.1-24b-instruct",
 };
