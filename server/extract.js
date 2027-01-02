@@ -167,7 +167,9 @@ function registerExtractRoutes(app, { authenticate, reader, userLimit = 10, dail
         fields = parseRules(text);
         source = "rules";
       }
-      const category = fields.name ? suggest(fields.name, text || "").category : null;
+      // A pasted message has words like "code" and "valid": a weak guess from them is worse than none.
+      const guess = fields.name ? suggest(fields.name, text || "") : null;
+      const category = guess && guess.confidence >= 0.5 ? guess.category : null;
       res.json({ ...fields, category, source, version: PROMPT_VERSION });
     }
   );
