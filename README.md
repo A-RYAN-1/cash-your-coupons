@@ -33,7 +33,7 @@
   </a>
 </p>
 
-<p align="center"><sub>Last updated: 2027-01-01 &middot; Live on free tiers (Vercel for the web build, Render for the API, Neon for Postgres); also runs in Expo Go</sub></p>
+<p align="center"><sub>Last updated: 2027-01-02 &middot; Live on free tiers (Vercel for the web build, Render for the API, Neon for Postgres); also runs in Expo Go</sub></p>
 
 ---
 
@@ -115,6 +115,10 @@ in the first two minutes:
     <td width="50%" align="center"><img src="docs/images/problem.png" width="50%" alt="Report a problem sheet on a phone: five reasons, each with a line that explains it, a box for what happened and Send"><p align="center"><sub>A problem with a deal: pick what is wrong and say what happened (<a href="#features">features</a>)</sub></p></td>
     <td width="50%" align="center"><img src="docs/images/case.png" width="50%" alt="Case CYC-1001 on a phone: the coupon, the reason, an Open label, two messages, a message box, Send and Withdraw the case"><p align="center"><sub>The case: both sides write on it and neither is named (<a href="#features">features</a>)</sub></p></td>
   </tr>
+  <tr>
+    <td width="50%"><img src="docs/images/sell-import.png" alt="Sell, step 1: a pasted message has filled the form, with the brand, value, code and expiry that were read listed under the two buttons"><p align="center"><sub>Sell can start from a screenshot or a pasted message; here the text was read on the live site (<a href="#features">features</a>)</sub></p></td>
+    <td width="50%"></td>
+  </tr>
 </table>
 
 <p align="center"><sub>Screenshots are of the live site on 2026-12-23 and 2026-12-24, signed in with the demo buyer account, at 1440 px wide (the phone picture at 390 px). The report sheet is the live site on 2026-12-25 (nothing was sent); the admin's list and the two case pictures are from CI runs against a seeded database (2026-12-25 and 2026-12-26).</sub></p>
@@ -127,7 +131,7 @@ in the first two minutes:
   - Categories are chips: Food, Clothes, Travel and others. "Suggest category" fills the chip from the name and details (a naive Bayes classifier in the API); the seller can change it, and nothing is saved until the coupon is listed. When the coupon is listed the API records whether the seller kept the suggestion or changed it, and `GET /coupons/suggestions/summary` shows the kept rate and the recent changes (names and categories only, never the seller).
   - Expiry is typed as DD-MM-YYYY, with one-tap shortcuts for 1 week, 1 month and 3 months.
   - An optional voucher code (up to 100 characters), stored encrypted (AES-256-GCM). Listings show only a "Voucher code included" tag; the code itself is never sent by browse or search.
-- **Read a coupon (API only, no screen yet)**: `POST /coupons/extract` takes a pasted message or a PNG, JPEG or WebP screenshot and returns brand, value, code, expiry date and a suggested category for the seller to check. Nothing is saved or logged. It reads with a vision model on Cloudflare Workers AI, which does not train on or keep what is sent; without a token, pasted text is read by plain rules and pictures are refused. Each person gets 10 reads per 15 minutes and the whole app 100 a day.
+- **Fill the Sell form from a screenshot or a message**: pick a picture or paste the text; what is read fills the form and the seller checks it before listing. The face value goes into Details; the seller still sets the price. Pictures are read by a vision model on Cloudflare Workers AI, which does not train on or keep what is sent; when the free daily allowance is spent, pasted text is read by plain rules and pictures are refused with a message. Each person gets 10 reads per 15 minutes and the whole app 100 a day. API: `POST /coupons/extract`.
 - **Buy**: browse other users' listings, sorted by soonest expiry, with search and filters.
   - Your own listings are not shown to you.
   - The buyer receives the voucher code only after the purchase, in the purchase response and under Orders, Bought. The seller sees the code they entered under Orders, Selling; nobody else does.
