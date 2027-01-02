@@ -80,6 +80,14 @@ test("a spent allowance is not reported as a retry", async () => {
   assert.match(res.body.error, /used up for today/);
 });
 
+test("a weak category guess is not filled in", async () => {
+  const res = await request(app({ reader: null }))
+    .post("/coupons/extract")
+    .send({ text: "Swiggy: You won Rs 250 off. Use code SWGTEST250. Valid till 15 Mar 2027." });
+  assert.strictEqual(res.body.name, "Swiggy");
+  assert.strictEqual(res.body.category, null);
+});
+
 test("one person cannot use up the reads", async () => {
   const server = app({ reader: null, userLimit: 2 });
   for (const expected of [200, 200, 429]) {
