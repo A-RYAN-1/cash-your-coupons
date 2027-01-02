@@ -12,6 +12,7 @@ import {
   Button,
   ChipRow,
   CouponCard,
+  CouponImport,
   Field,
   Page,
   Screen,
@@ -71,6 +72,7 @@ const SellCouponsScreen = () => {
   const [expiry, setExpiry] = useState("");
   const [voucherCode, setVoucherCode] = useState("");
   const [busy, setBusy] = useState(false);
+  const [listed, setListed] = useState(0);
   const [suggesting, setSuggesting] = useState(false);
   // The category the model proposed (only when it had a real clue), sent with the listing.
   const [suggested, setSuggested] = useState("");
@@ -97,6 +99,16 @@ const SellCouponsScreen = () => {
     } finally {
       setSuggesting(false);
     }
+  };
+
+  // What was read only fills the form; a field that was not found keeps what is there.
+  const fill = (read) => {
+    if (read.name) setName(read.name);
+    if (read.category) setCategory(read.category);
+    if (read.code) setVoucherCode(read.code);
+    if (read.value) setDetails(`Worth Rs ${read.value}`);
+    if (read.expiryDate) setExpiry(read.expiryDate.split("-").reverse().join("-"));
+    setHint("");
   };
 
   // Each step checks only its own fields, so the seller is told what is missing where it is.
@@ -157,6 +169,7 @@ const SellCouponsScreen = () => {
       setExpiry("");
       setVoucherCode("");
       setStep(0);
+      setListed((n) => n + 1);
       showSuccess("Your coupon is listed. Find it under Orders, Selling.");
     } catch (error) {
       showError(error.message);
@@ -173,6 +186,11 @@ const SellCouponsScreen = () => {
       >
         <Page>
           <Stepper steps={STEPS} current={step} />
+
+          {/* Stays mounted so the picture is still there after Back. */}
+          <View style={step === 0 ? null : styles.hidden}>
+            <CouponImport key={listed} onRead={fill} />
+          </View>
 
           {step === 0 ? (
             <>
@@ -307,6 +325,7 @@ const SellCouponsScreen = () => {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
+  hidden: { display: "none" },
   group: { gap: space.sm },
   preview: { alignItems: "center", gap: space.sm, paddingVertical: space.sm },
   nav: { flexDirection: "row", gap: space.sm, justifyContent: "flex-end" },
