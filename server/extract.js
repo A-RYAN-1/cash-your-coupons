@@ -98,13 +98,17 @@ function createReader({ accountId, token, model, fetchImpl = fetch }) {
         signal: AbortSignal.timeout(30000),
       }
     );
-    if (!res.ok) throw new Error(`Workers AI ${res.status}`);
+    if (!res.ok) {
+      throw Object.assign(new Error(`Workers AI ${res.status}`), { status: res.status });
+    }
     const body = await res.json();
     const parsed = parseReply(body.result?.choices?.[0]?.message?.content ?? body.result?.response);
     if (!parsed) throw new Error("Workers AI reply was not JSON");
     return clean(parsed);
   };
 }
+
+const USED_UP = "Reading is used up for today, type the details instead";
 
 // dailyLimit keeps the whole app inside the free allocation.
 // shortcut: counted in memory, so a restart resets it; move to a table if the API ever runs twice.
@@ -123,7 +127,7 @@ function registerExtractRoutes(app, { authenticate, reader, userLimit = 10, dail
     keyGenerator: () => "all",
     standardHeaders: false,
     legacyHeaders: false,
-    message: { error: "Reading is used up for today, type the details instead" },
+    message: { error: USED_UP },
   });
 
   app.post(
@@ -157,6 +161,8 @@ function registerExtractRoutes(app, { authenticate, reader, userLimit = 10, dail
         fields = await reader({ text, image });
       } catch (err) {
         if (reader) logger.error("extract failed", { id: req.id, message: err.message });
+        // 429: the account's free allowance is spent, so trying again cannot work.
+        if (image && err.status === 429) return res.status(429).json({ error: USED_UP });
         if (image) return res.status(502).json({ error: "Could not read the picture, try again" });
         fields = parseRules(text);
         source = "rules";

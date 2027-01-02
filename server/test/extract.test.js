@@ -72,6 +72,14 @@ test("bad input is refused and a failing model does not lose pasted text", async
   );
 });
 
+test("a spent allowance is not reported as a retry", async () => {
+  const fetchImpl = async () => ({ ok: false, status: 429 });
+  const reader = createReader({ accountId: "a", token: "t", model: "m", fetchImpl });
+  const res = await request(app({ reader })).post("/coupons/extract").send({ image: PNG });
+  assert.strictEqual(res.status, 429);
+  assert.match(res.body.error, /used up for today/);
+});
+
 test("one person cannot use up the reads", async () => {
   const server = app({ reader: null, userLimit: 2 });
   for (const expected of [200, 200, 429]) {
